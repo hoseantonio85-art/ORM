@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ОРМ — оценка рисков · Прототип</title>
+<style>
+:root{--ink:#25292d;--secondary:#686f77;--muted:#8a9197;--line:#e6e9eb;--surface:#f3f5f6;--surface2:#eef0f2;--green:#008c73;--blue:#278ce8;--radius:12px;--drawer:720px}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:"Inter","Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:#e8ebec;-webkit-font-smoothing:antialiased}button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #269d86;outline-offset:3px}button:hover{color:#087b67}button:disabled{opacity:.5;cursor:default}button:disabled:hover{color:inherit}svg{display:block;flex-shrink:0}a{color:#1581c5}h1,h2,h3,p{margin:0} .icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.icon.s{height:14px;width:14px}.icon.l{height:22px;width:22px}
+.workspace{min-height:100%;padding:44px 48px;display:flex;align-items:flex-start;justify-content:center;position:relative;margin-right:var(--drawer);overflow:auto}.studio{width:100%;max-width:520px;display:flex;flex-direction:column;gap:26px}.eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:650;color:#5d686b}.brand{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#d7eee7;color:#008c73}.studio h1{font-size:30px;letter-spacing:-.7px;line-height:1.18;font-weight:680}.intro{font-size:14px;color:#626c71;max-width:390px;margin-top:8px}.controls{display:flex;flex-direction:column;gap:23px;background:#fff;border-radius:20px;padding:24px;box-shadow:0 4px 18px #384b4610}.control-title{font-size:13px;color:#747d83;font-weight:600;margin-bottom:9px}.choose{display:grid;gap:7px}.choice{text-align:left;display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid #e8ebed;border-radius:12px;transition:background .16s,border .16s;min-height:48px}.choice.on{background:#edf8f4;border-color:#a1d9ca;color:#185e50}.choice:hover{background:#f4f8f6}.radio-dot{width:17px;height:17px;border-radius:50%;border:1.5px solid #b8c2c4;display:grid;place-items:center;flex:none}.choice.on .radio-dot{border-color:#008b73}.choice.on .radio-dot:after{content:"";width:9px;height:9px;background:#008b73;border-radius:50%}.choice strong{font-weight:620;font-size:14px}.choice small{display:block;color:#727b81;font-size:12px;margin-top:2px}.segment{display:flex;align-items:stretch;background:var(--surface2);border-radius:24px;padding:4px;gap:3px;min-height:40px}.segment button{flex:1;padding:7px 8px;white-space:nowrap;border-radius:20px;font-size:13px;font-weight:600;color:#6b747c;transition:background .14s,color .14s}.segment button.on{background:white;color:var(--ink);box-shadow:0 1px 5px #1a2a2110}.scenario-caption{font-size:12px;color:#727b82;margin-top:8px}.studio-footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.primary{background:#008c73;color:white;padding:11px 16px;border-radius:12px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}.primary:hover{color:white;background:#087d68}.plain{color:#677177;padding:9px 10px}.plain:hover{color:var(--green)}.footnote{color:#768086;font-size:12px;line-height:1.5;margin-top:-10px}.drawer{position:fixed;top:0;bottom:0;right:0;width:var(--drawer);background:#fff;border-radius:24px 0 0 24px;box-shadow:-12px 0 52px #20352f1c;display:flex;flex-direction:column;z-index:5;transition:transform .23s ease}.drawer.closed{transform:translateX(calc(100% + 80px));pointer-events:none}.dismiss{position:absolute;left:-56px;top:24px;background:#f8f9fa;color:#707a81;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;box-shadow:0 1px 4px #17292312}.dismiss:hover{background:#fff;color:#25292d}.drawer-header{padding:27px 32px 0;flex-shrink:0;position:relative;z-index:4;background:white;border-radius:24px 0 0 0}.header-title{display:flex;align-items:center;gap:12px;min-height:34px}.header-title h2{font-size:28px;line-height:1.25;font-weight:670;letter-spacing:-.65px}.header-close-mobile{display:none}.meta-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;color:#6d757c;font-size:13px}.dot-text{color:#c3c6c8}.tabs{margin-top:22px}.toolbar{margin-top:20px;display:flex;align-items:center;gap:8px;justify-content:space-between}.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pill{padding:8px 12px;line-height:1.2;font-size:13px;font-weight:550;white-space:nowrap;border-radius:18px;background:#f2f4f5;color:#59636b;transition:background .14s}.pill:hover{background:#e7eded}.pill.on{background:#e1f4ec;color:#08765e}.filter-wrap{position:relative;flex-shrink:0}.filter-button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:#f2f4f5;width:36px;height:36px;color:#59636b}.filter-button.active{background:#e1f4ec;color:#07866b}.filter-count{position:absolute;right:-4px;top:-4px;background:#008c73;color:white;font-size:11px;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:10px;box-shadow:0 0 0 2px #fff}.filter-pop{position:absolute;right:0;top:44px;z-index:10;width:310px;padding:18px;background:white;border:1px solid #e4e9e9;border-radius:16px;box-shadow:0 12px 36px #263b3526;display:flex;flex-direction:column;gap:12px}.filter-pop h3{font-size:16px;font-weight:650}.filter-pop label{font-size:12px;color:#6a737c;display:flex;flex-direction:column;gap:5px}.filter-pop select,.filter-pop input{border:1px solid #dfe5e5;border-radius:9px;background:#f8f9fa;padding:9px 10px;min-width:0;width:100%;font-size:13px}.filter-footer{display:flex;justify-content:space-between;align-items:center;margin-top:3px}.filter-footer .primary{padding:8px 14px}.filter-footer .plain{padding:7px 0}
+.result-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 12px;color:#777f85;font-size:12px;border-bottom:1px solid #edf0f1}.result-line button{font-weight:550;color:#66727a;font-size:12px;display:flex;align-items:center;gap:5px}.result-line button:hover{color:var(--green)}.scroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:24px 32px 30px;scrollbar-width:thin;scrollbar-color:#d5dadd transparent;scroll-behavior:auto}.scroll::-webkit-scrollbar{width:5px}.scroll::-webkit-scrollbar-thumb{background:#d6dadd;border-radius:5px}.scroll::-webkit-scrollbar-track{background:transparent}
+.date-set{margin-bottom:26px}.date-set:last-child{margin-bottom:0}.date-heading{font-size:14px;font-weight:650;display:flex;align-items:center;gap:12px;margin:0 0 17px;color:#343b40}.date-heading:after{content:"";height:1px;flex:1;background:#edf0f1}.date-heading small{font-weight:400;font-size:12px;color:#8a9397}
+.timeline{position:relative}.timeline:before{content:"";position:absolute;top:13px;bottom:13px;left:11px;width:1px;background:#e4e8e9}.event{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:18px;margin-bottom:21px}.event:last-child{margin-bottom:0}.mark{width:24px;height:24px;border:1px solid #dfe4e6;background:#f7f8f9;border-radius:9px;display:grid;place-items:center;color:#5d6970;position:relative;z-index:1;box-shadow:0 0 0 4px white}.mark.blue{background:#f0f8ff;color:#298ce6;border-color:#d5e9fb}.mark.green{background:#edfbf5;color:#10a57b;border-color:#d7f4e7}.mark.purple{background:#f7f4fe;color:#806ad2;border-color:#ebE3ff}.mark.red{background:#fff3f1;color:#d36a64;border-color:#f6ddd9}.mark.yellow{background:#fff8e6;color:#c68b24;border-color:#f7edd1}.mark .icon{width:13px;height:13px;stroke-width:1.9}.event-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:23px;color:#788089;font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:4px}.badge{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:12px;line-height:1.3;padding:3px 8px;border-radius:18px;font-weight:500;white-space:nowrap;vertical-align:middle}.b-blue{background:#dceeff;color:#245a82}.b-green{background:#d4f4e9;color:#176c54}.b-purple{background:#eee7fa;color:#6e5898}.b-yellow{background:#fff0c7;color:#89641a}.b-red{background:#fce5e3;color:#a15351}.b-grey{background:#e9edef;color:#56626a}.b-neutral{background:#f2f4f5;color:#68747c}.event-title{font-weight:640;font-size:14px;line-height:1.45}.actor{font-size:13px;line-height:1.4;margin-top:3px;color:#7a8288}.actor b{font-weight:560;color:#4b5359}.source{display:inline-flex;align-items:center;gap:5px;color:#777a91}.event-main{margin-top:6px}.transition{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}.transition .icon{color:#8f9ba0}.subject{color:#727d84;margin-top:3px;font-size:12px;line-height:1.45}.group-panel{margin-top:9px;background:#f4f5f6;border-radius:11px;overflow:hidden}.group-toggle,.detail-toggle{width:100%;display:flex;align-items:center;text-align:left;gap:10px;min-height:41px;padding:11px 12px;font-weight:620}.group-toggle:hover,.detail-toggle:hover{background:#e9edef;color:var(--ink)}.group-toggle .chev,.detail-toggle .chev{margin-left:auto;color:#6b757d;transition:transform .16s}.chev.up{transform:rotate(180deg)}.num{color:#7d878e;font-weight:500;font-size:12px;margin-left:4px}.group-summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 12px 11px;font-size:12px;color:#738087;line-height:1.4}.group-body{padding:0 12px 6px;border-top:1px solid #e9edef}.subevent{padding:11px 0;border-bottom:1px solid #e5e9eb}.subevent:last-child{border-bottom:0}.sub-row{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.sub-time{color:#818b91;min-width:34px;font-variant-numeric:tabular-nums;font-size:12px}.sub-heading{font-size:13px;font-weight:600;flex:1;min-width:130px}.subevent .subject,.subevent .transition,.subevent .object,.subevent .detail-box{margin-left:43px}.subevent .subject{margin-top:4px}.detail-box{margin-top:9px;background:#f4f5f6;border-radius:10px;overflow:hidden}.subevent .detail-box{background:white;border:1px solid #e8ebec}.detail-toggle{min-height:37px;padding:9px 12px;font-size:13px;font-weight:580}.detail-toggle>span:first-child{min-width:0}.detail-toggle .preview{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-weight:400;color:#7c848a}.detail-content{border-top:1px solid #e6eaec;padding:0 12px}.changes-head{display:grid;grid-template-columns:1fr 1.14fr 16px 1.14fr;gap:9px;padding:9px 0 4px;font-size:11px;color:#91999e}.change{display:grid;grid-template-columns:1fr 1.14fr 16px 1.14fr;align-items:start;gap:9px;padding:11px 0;border-bottom:1px solid #e6e9eb;font-size:12px;overflow-wrap:anywhere;line-height:1.45}.change:last-child{border-bottom:0}.change .old{color:#899197}.change .new{color:#30383d}.change .arrow{color:#258be4;margin-top:3px}.change .badge{font-size:11px;white-space:normal;padding:3px 6px}.comment{padding:10px 0 12px;color:#59636b;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.object{display:flex;align-items:center;gap:9px;color:#5b666e;background:#f2f4f5;border-radius:9px;padding:9px 11px;margin-top:8px;font-size:12px;overflow-wrap:anywhere}.subevent .object{background:#fff}.object .icon{color:#72828b}.object button{display:inline-flex;align-items:center;gap:5px;color:#137dc2;padding:0;font-size:12px;text-align:left;word-break:break-word}
+.stage-block{border:1px solid #e6eaec;border-radius:12px;overflow:hidden;margin-bottom:12px}.stage-block:last-child{margin-bottom:0}.stage-head{display:flex;gap:10px;justify-content:space-between;align-items:center;background:#f4f6f7;padding:9px 13px}.stage-head .stage-label{display:flex;gap:7px;align-items:center}.stage-head .stage-label strong{font-size:12px;color:#69747c;font-weight:550}.stage-head small{color:#7f898f;font-size:12px}.stage-block .event{display:block;margin:0;padding:14px 14px 13px;border-bottom:1px solid #edf0f1}.stage-block .event:last-child{border-bottom:0}.stage-block .event>.mark{display:none}.stage-block .event-meta>.badge.stage-tag{display:none}.stage-block .event.status-event{background:#f9fbfc}.stage-block .group-panel{background:#f4f6f7;margin-top:9px}.stage-block .event-title{font-size:14px}.stage-block .event-meta{min-height:17px}.stage-block .group-toggle{font-size:13px}.stage-block .group-body{padding-left:12px;padding-right:12px}
+.empty{padding:65px 15px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;color:#68747c}.empty .empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#edf3f2;color:#78a69b}.empty h3{color:#394248;font-size:17px;font-weight:650}.empty p{max-width:320px;font-size:13px}.empty button{margin-top:5px}
+.version{border-bottom:1px solid #e8ebed;padding:0 0 20px;margin-bottom:20px}.version-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;font-weight:650}.version-title .badge{font-weight:500}.version-title button{margin-left:auto;display:flex;gap:5px;align-items:center;color:#67737b;font-size:13px;font-weight:600}.version-title button:hover{color:#08836d}.version .meta-line{font-size:12px;margin-top:7px}.version-details{margin-top:12px;border-radius:12px;background:#f4f6f7;overflow:hidden}.version-details>button{display:flex;width:100%;align-items:center;text-align:left;padding:13px;gap:10px;font-size:13px}.version-details>button .chev{margin-left:auto}.departments{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px;border-top:1px solid #e5eaec}.departments>div{display:flex;flex-direction:column;gap:5px;align-items:flex-start;font-size:13px;color:#56616a}.version-note{color:#7e8991;font-size:12px;margin-top:-4px;margin-bottom:20px}.version-back{display:none;align-items:center;gap:6px;padding:0;color:#1683c8;font-size:13px;margin:0 0 10px}.version-back.visible{display:flex}.link-info{border-radius:10px;background:#edf5fb;color:#396784;font-size:12px;padding:10px 12px;margin-top:8px}
+@media(min-width:1350px){.workspace{padding-top:72px}}
+@media(max-width:1150px){:root{--drawer:650px}.workspace{padding:34px 22px}.controls{padding:18px}.studio h1{font-size:25px}.control-title{font-size:12px}.choice{padding:10px 8px}.studio{gap:20px}.segment button{padding:6px}}
+@media(max-width:900px){:root{--drawer:100%}.workspace{margin:0;padding:22px 18px;position:static;min-height:auto;max-height:none;overflow:visible}.studio{max-width:none;gap:10px}.eyebrow,.intro,.footnote,.studio-footer{display:none}.workspace:has(+.drawer.closed) .studio-footer{display:flex}.studio h1{font-size:21px}.controls{padding:12px;border-radius:14px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:12px}.controls>div:first-child{grid-column:span 2}.choose{grid-template-columns:1fr 1fr}.choice small{display:none}.choice{min-height:38px;padding:6px 9px}.control-title{margin-bottom:6px}.drawer{position:relative;top:auto;bottom:auto;width:100%;height:calc(100dvh - 228px);min-height:450px;box-shadow:none;border-radius:24px 24px 0 0}.drawer.closed{display:none}.dismiss{display:none}.drawer-header{border-radius:24px 24px 0 0;padding:23px 20px 0}.header-title h2{font-size:24px}.scroll{padding:20px}.toolbar{margin-top:14px}.pill{padding:7px 10px;font-size:12px}.header-close-mobile{display:grid;place-items:center;margin-left:auto;border-radius:50%;width:30px;height:30px;background:#f2f4f5;color:#657079}.filter-pop{width:min(310px,calc(100vw - 40px))}}
+@media(max-width:500px){.toolbar{gap:6px;align-items:flex-start}.pills{gap:4px}.pill{padding:7px 8px}.event{column-gap:10px;grid-template-columns:24px minmax(0,1fr)}.change,.changes-head{grid-template-columns:1fr 1fr 12px 1fr;gap:5px}.subevent .subject,.subevent .transition,.subevent .object,.subevent .detail-box{margin-left:0}.result-line{gap:6px}.drawer-header{padding:20px 15px 0}.scroll{padding:18px 15px}.choice strong{font-size:12px}.segment button{font-size:12px}.studio h1{font-size:19px}}
+/* App screens — same layout grid as the assessment reference */
+:root{--app-bg:#eef0f3;--app-side:64px;--app-head:56px;--app-text:#24292d;--app-muted:#737b84;--app-card:#fff;--app-gray:#f4f5f7;--green:#00a880;--drawer:720px}
+body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
+.app-shell{height:100dvh;position:relative;display:grid;grid-template-columns:var(--app-side) minmax(0,1fr);grid-template-rows:var(--app-head) minmax(0,1fr)}
+.app-nav{grid-row:1/3;background:#17191b;display:flex;flex-direction:column;align-items:center;color:#8e989e;gap:12px;padding:14px 8px 10px;overflow:hidden}
+.app-logo{width:28px;height:28px;background:linear-gradient(135deg,#62e3be,#05a571);border-radius:8px;transform:rotate(45deg);display:grid;place-items:center;margin:3px 0 7px}
+.app-logo:after{content:"";width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:15px solid white;transform:rotate(-45deg);position:relative;top:1px}
+.app-plus{width:48px;height:40px;border-radius:4px;background:#0eae8b;display:grid;place-items:center;color:white;flex:none;margin:0 0 4px}
+.app-nav-divider{height:1px;background:#292c2f;width:64px;flex-shrink:0;margin:0}
+.app-nav-item{width:48px;height:36px;border-radius:9px;display:grid;place-items:center;flex:none;color:#939da4}
+.app-nav-item .icon{width:20px;height:20px;stroke-width:2}
+.app-nav-item.active{color:#41d1ad;background:#252b2e}
+.app-nav-end{margin-top:auto;color:#444d51}
+.app-header{grid-column:2;background:#fff;border-bottom:1px solid #dfe2e6;display:flex;align-items:center;justify-content:flex-end;gap:24px;padding:0 34px;color:#30353a}
+.app-header .avatar{width:40px;height:40px;background:#eef0f3;display:grid;place-items:center;border:1px solid #dbe0e6;border-radius:5px;font-weight:650;font-size:14px}
+.profile{display:flex;gap:9px;align-items:center}.profile-meta{line-height:1.35}.profile-meta small{display:block;color:#737b84;font-size:12px}
+.app-content{grid-column:2;grid-row:2;overflow:auto;overscroll-behavior:contain;padding:32px clamp(28px,5.55vw,112px) 65px;scrollbar-width:thin;scrollbar-color:#d6dbe0 transparent}
+.page{max-width:1700px;margin:0 auto}
+.page-title{display:flex;align-items:center;gap:24px;margin:0 0 31px;flex-wrap:wrap}
+.page-title h1{font-size:28px;font-weight:670;letter-spacing:-.3px;line-height:1.25;white-space:nowrap}
+.page-sep{height:18px;width:1px;background:#c1c6cd}
+.mode-switch{display:flex;align-items:center;gap:8px;font-size:14px;color:#727b85;font-weight:600;white-space:nowrap}
+.mode-switch span{padding:10px 16px;border-radius:24px}.mode-switch .chosen{background:#e0e4e9;color:#292e34}
+.page-title .page-actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+.app-icon-btn{height:37px;width:37px;display:grid;place-items:center;background:#e1e5eb;color:#737b84;border-radius:10px}
+.app-icon-btn:hover{background:#d7e0e1;color:#087e67}.app-icon-btn.active{background:#d8f1e8;color:#008769}
+.app-icon-btn.white{background:white;border:1px solid #dce1e5}
+.app-green-btn{background:linear-gradient(#2ad09f,#26c984);border:1px solid #1dbf95;color:white;font-size:14px;font-weight:600;border-radius:12px;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.app-green-btn:disabled{opacity:.9}.app-green-btn:hover{color:white}
+.app-outline-btn{border:1px solid #d7dce0;background:#fff;color:#717a83;font-weight:600;border-radius:12px;padding:10px 13px;display:flex;align-items:center;justify-content:center;gap:8px}
+.app-outline-btn:disabled{opacity:1;cursor:default}
+.legacy-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.app-segment{display:flex;align-items:center;gap:2px;background:#e5e8ec;border-radius:22px;padding:4px;white-space:nowrap}
+.app-segment button{border-radius:18px;padding:6px 9px;color:#717a84;font-weight:600;display:flex;gap:6px;align-items:center}
+.app-segment button.on{background:#fff;color:#24292d;box-shadow:0 1px 5px #3a444709}
+.app-count{display:inline-flex;padding:2px 9px;border-radius:18px;line-height:1.25;background:#fff0c8;font-size:12px;font-weight:500;color:#3e3a32}
+.list-tools{display:flex;align-items:center;gap:8px;position:relative}.list-tools input{height:36px;border:1px solid #d7dce0;background:white;min-width:0;width:180px;border-radius:10px;padding:0 12px}.app-sort{display:flex;align-items:center;gap:7px;height:36px;background:#e1e5eb;color:#737b84;border-radius:10px;padding:0 11px;font-weight:600;white-space:nowrap}
+.list-pop{position:absolute;z-index:3;top:44px;right:0;background:#fff;border-radius:14px;padding:16px;box-shadow:0 8px 26px #162c3324;display:flex;flex-direction:column;gap:10px;width:220px}
+.list-pop label{font-size:12px;color:#6b757d}.list-pop select{padding:9px;border:1px solid #dde2e4;background:#f8f9fa;border-radius:8px}.list-pop .app-outline-btn{font-size:13px;padding:8px}
+.entries{display:flex;flex-direction:column;gap:16px}
+.registry-card{width:100%;display:flex;flex-direction:column;gap:16px;padding:21px 24px 24px;text-align:left;background:#fff;border-radius:23px;border:1px solid transparent;transition:box-shadow .16s,border .16s}
+.registry-card:hover{color:inherit;border-color:#cfe4df;box-shadow:0 3px 14px #2c524e0a}
+.registry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.registry-text{min-width:0}
+.registry-title{font-size:20px;font-weight:650;line-height:1.33;letter-spacing:-.1px}.registry-sub{margin-top:7px;color:#777f87;font-size:14px}.registry-sub span+span:before{content:"·";display:inline-block;margin:0 10px;color:#828a91}.registry-side{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:8px}.registry-tags{display:flex;gap:8px;align-items:center}.registry-decision{font-size:13px;color:#7a838b}
+.app-badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:1.4;padding:3px 9px;border-radius:18px;white-space:nowrap;font-weight:450;color:#323b41}
+.app-badge.blue{background:#d2eaff}.app-badge.green{background:#caf5e9}.app-badge.purple{background:#e9e3f7}.app-badge.yellow{background:#fff0c7}.app-badge.red{background:#fce5e4}.app-badge.grey{background:#e8ebee}
+.risk-level{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.level-symbol{width:17px;height:17px;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:bold;background:#e4e8eb;color:#879299}.level-symbol.high{color:#ed5557;background:#fbe2e2}.level-symbol.medium{color:#d39c26;background:#fcebc9}.level-symbol.low{color:#8e9ba2;background:#edf0f1}.app-badge .level-symbol{width:16px;height:16px;background:white}
+.loss-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.loss-cell{padding:12px 16px;background:#f4f5f7;border-radius:13px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:4px}.loss-label{font-size:12px;color:#7c848c}.loss-value{font-size:16px;font-weight:660;letter-spacing:.1px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.detail-main,.detail-aside{min-width:0;display:flex;flex-direction:column;gap:5px}
+.detail-heading{display:flex;gap:16px;align-items:flex-start;margin:0 0 24px;min-height:64px}.back-circle{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;background:#e1e5eb;border-radius:50%;color:#74818b}.back-circle:hover{background:#dce2e7}
+.detail-heading h1{font-size:24px;line-height:1.3;letter-spacing:-.3px;font-weight:650;margin-top:3px}.detail-heading .level-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:14px}
+.detail-card{background:white;border-radius:8px;padding:0 24px;overflow:hidden}.detail-card.round-top{border-radius:24px 24px 8px 8px}.detail-card.round-bottom{border-radius:8px 8px 24px 24px}.detail-loss{padding:24px;border-radius:24px 24px 8px 8px}
+.info-banner{padding:14px 14px 16px;border:1px solid #cce4fb;background:#edf7ff;border-radius:12px;display:flex;gap:12px;margin:0 0 0;align-items:flex-start}.info-i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#2c98ec;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}.info-banner h3{font-size:16px;font-weight:620;line-height:1.3}.info-banner p{color:#6e7c89;font-size:14px;line-height:1.45;margin:8px 0 11px}.banner-link{display:inline-flex;align-items:center;gap:6px;color:#278ee5;font-weight:600;padding:0}.banner-link:disabled{opacity:1}
+.risk-section-button{display:flex;align-items:center;gap:15px;min-height:72px;width:100%;text-align:left;padding:14px 0}.risk-section-button:hover{color:#25292d}.risk-section-title{font-size:20px;font-weight:670;letter-spacing:-.2px}.risk-section-count{color:#969da3;margin-left:6px}.accordion-circle{width:24px;height:24px;border-radius:50%;background:#eef0f3;display:grid;place-items:center;color:#727e88;flex-shrink:0}.folded svg{transform:rotate(-90deg)}.risk-total{margin-left:auto;flex-shrink:0;font-size:19px;font-weight:650;padding-right:24px}
+.risk-list{padding:0 0 14px}.risk-row{display:flex;align-items:center;gap:9px;min-height:39px;padding:8px 0;font-size:15px}.risk-row-icon{width:22px;display:flex;align-items:center;color:#64aef1}.risk-row-main{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1;min-width:0}.risk-row-main .risk-n{color:#929ba4}.risk-row-status{width:112px;display:flex;justify-content:center;flex-shrink:0}.risk-money{width:108px;text-align:right;flex-shrink:0}.risk-end{color:#9aa3a8;margin-left:5px}
+.detail-aside{gap:4px}.simple-card{border-radius:12px;background:white;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;margin-bottom:19px;min-height:64px}.simple-title{font-size:12px;font-weight:650;line-height:1.3}.simple-sub{font-size:11px;color:#929ba2;margin-top:4px}.switch{width:48px;height:24px;border-radius:20px;background:#d3d9df;display:flex;align-items:center;padding:4px;flex-shrink:0;transition:.16s}.switch:after{content:"";display:block;width:16px;height:16px;background:white;border-radius:50%;box-shadow:0 1px 3px #596a5e22;transition:transform .16s}.switch.on{background:#28caaa}.switch.on:after{transform:translateX(24px)}
+.info-card{padding:19px 24px 0;background:white;border-radius:24px 24px 8px 8px;overflow:hidden}.info-card h3{font-size:15px;font-weight:660;margin-bottom:17px}.info-grid{display:grid;grid-template-columns:70px minmax(0,1fr);row-gap:19px;column-gap:10px;margin-bottom:17px;align-items:start}.info-label{color:#788189}.info-value{color:#272e33;line-height:1.4;overflow-wrap:anywhere}.info-value small{display:block;color:#919ba3;font-size:12px;margin-top:4px}
+.info-more{border-top:1px solid #e1e5e7;padding:15px 0;display:flex;width:100%;gap:12px;align-items:center;color:#737b84;font-size:14px;font-weight:600;text-align:left}.info-more .icon{margin-left:auto}.info-more-text{padding:0 0 16px;color:#6b777d;font-size:12px;line-height:1.5}
+.history-entry{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;text-align:left;padding:17px 24px;border-radius:8px;background:#fff;font-weight:600;font-size:14px;color:#727c85}.history-entry:hover{color:#168b78;background:#f8fcfb}.history-entry .icon{width:20px;height:20px}
+.detail-actions{background:#fff;border-radius:8px 8px 24px 24px;padding:24px;display:grid;gap:8px}.detail-actions button{width:100%;height:40px}
+.scrim{position:fixed;inset:0;background:#1a1d215c;z-index:4;opacity:0;pointer-events:none;transition:opacity .2s;border-radius:0;padding:0}.scrim.visible{opacity:1;pointer-events:auto}
+.drawer{z-index:5;box-shadow:-10px 0 45px #1a2a3023}
+.drawer.closed{visibility:hidden;transform:translateX(calc(100% + 80px))}
+.demo-dock{position:fixed;left:calc(var(--app-side) + 16px);bottom:14px;z-index:8}
+.demo-trigger{height:36px;display:flex;align-items:center;gap:7px;padding:0 12px;box-shadow:0 3px 16px #2a384426;background:#fff;color:#526267;border:1px solid #e0e7e6;border-radius:20px;font-size:12px;font-weight:650}.demo-trigger:hover{color:#008b73}.demo-dot{width:7px;height:7px;background:#00a880;border-radius:50%}
+.demo-panel{display:none;position:absolute;bottom:46px;left:0;width:335px;max-width:calc(100vw - 33px);background:white;padding:18px 18px 16px;border-radius:16px;box-shadow:0 12px 50px #12282732;gap:17px;flex-direction:column}.demo-panel.open{display:flex}.demo-panel-title{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:650}.demo-panel-title button{border-radius:50%;background:#f2f4f5;display:grid;place-items:center;width:25px;height:25px;color:#707a81}.demo-panel .control-title{margin-bottom:6px}.demo-panel .choose{display:grid;grid-template-columns:1fr 1fr}.demo-panel .choice{padding:9px 10px;min-height:42px;gap:7px}.demo-panel .choice strong{font-size:12px}.demo-panel .choice small{display:none}.demo-panel .studio-footer{display:flex;justify-content:space-between;gap:6px}.demo-panel .studio-footer .primary{font-size:12px;padding:9px 13px}.demo-panel .studio-footer .plain{font-size:12px}.demo-panel .intro-note{font-size:11px;color:#889296;margin-top:-7px}
+@media(min-width:1650px){:root{--app-side:76px;--app-head:68px}.app-content{padding-top:37px}.detail-grid{grid-template-columns:minmax(0,1fr) 355px}.page-title h1{font-size:32px}.registry-title{font-size:22px}}
+@media(max-width:1250px){.app-content{padding-left:32px;padding-right:32px}.page-title{gap:15px}.page-title h1{font-size:25px}.mode-switch{gap:0}.mode-switch span{padding:9px 10px}.detail-grid{grid-template-columns:minmax(0,1fr) 280px}.detail-heading h1{font-size:22px}.risk-section-title{font-size:18px}.risk-row-status{width:86px}.risk-money{width:83px}.risk-row{font-size:14px}.info-card,.detail-actions{padding-left:18px;padding-right:18px}.loss-cell{padding:10px}.info-grid{grid-template-columns:65px minmax(0,1fr)}}
+@media(max-width:960px){.app-content{padding:25px 20px 70px}.page-title{gap:10px;margin-bottom:20px}.page-sep{display:none}.page-title .page-actions{margin-left:0}.registry-head{flex-wrap:wrap;gap:10px}.registry-side{align-items:flex-start;text-align:left;gap:4px}.detail-grid{grid-template-columns:minmax(0,1fr) 230px;gap:10px}.risk-row-main .risk-level{font-size:12px}.detail-card{padding:0 16px}.detail-loss{padding:16px}.loss-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){:root{--drawer: min(720px,100%)}.drawer{position:fixed;top:0;bottom:0;right:0;height:100dvh;min-height:0;width:var(--drawer);border-radius:24px 0 0 24px}.drawer.closed{display:flex}.drawer-header{border-radius:24px 0 0 0}.dismiss{display:none}.header-close-mobile{display:grid}.demo-panel .studio-footer{display:flex}}
+@media(max-width:700px){:root{--app-side:48px;--app-head:52px}.app-nav{padding:10px 4px}.app-nav-item{width:40px;height:30px}.app-plus{width:36px;height:36px}.app-header{gap:13px;padding:0 15px}.profile-meta{font-size:12px}.profile-meta small{font-size:10px}.app-content{padding:20px 12px 80px}.page-title h1{font-size:23px}.mode-switch{font-size:12px}.page-title .page-actions{display:none}.registry-card{padding:16px;gap:13px}.registry-title{font-size:17px}.registry-sub{font-size:12px}.registry-sub span+span:before{margin:0 5px}.detail-grid{display:flex;flex-direction:column;gap:12px}.detail-main,.detail-aside{width:100%}.detail-heading{margin-bottom:12px;gap:10px}.detail-heading h1{font-size:19px}.detail-aside .simple-card{margin:6px 0}.detail-grid{display:flex}.detail-aside{order:-1}.detail-main{order:1}.detail-aside .detail-actions,.detail-aside .info-card,.detail-aside .simple-card{display:none}.detail-aside .history-entry{border-radius:12px}.risk-total{padding-right:0;font-size:16px}.risk-row-status{width:auto}.risk-money{width:auto}.risk-row-main{gap:5px}.risk-row-icon{width:18px}.risk-end{display:none}.demo-dock{left:60px}.demo-panel{width:310px;left:-42px}.drawer{border-radius:0}.drawer-header{border-radius:0}.demo-dock:has(.demo-panel:not(.open)){z-index:3}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 6.4M3 4v7h7M12 7v5l3 2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 6h12l6 6-6 6H3z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M13 5 19 11M5 19l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L10 18z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3c.9 5.2 2.8 7.1 8 8-5.2.9-7.1 2.8-8 8-.9-5.2-2.8-7.1-8-8C8.2 10.1 10.1 8.2 11 3Z" fill="currentColor" stroke="none"/><path d="M19 3v6m-3-3h6M5 17v4m-2-2h4"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8zM11 13 21 3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5m-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m5-5-5 5 5 5"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M8 16 17 7m-7 0h7v7"/><circle cx="12" cy="12" r="9"/></symbol>
+<symbol id="i-collapsed" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol>
+<symbol id="i-expanded" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5m-10 6 5 5 5-5"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 15h6"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-8z"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 4 4 6-7"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M5 12h4l2-5 3 10 2-5h3"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18M5 20V9h4v11m2 0V3h4v17m2 0v-7h4v7"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v17M6 20h12M3 7h18M5 7l-3 8h6L5 7Zm14 0-3 8h6l-3-8Z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 3 3 4 1 1 4 2 2-2 2-1 4-4 1-3 3-3-3-4-1-1-4-2-2 2-2 1-4 4-1zM8 12l3 3 5-6"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9h12l-3-3M19 15H7l3 3"/></symbol>
+<symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 2v10h10A10 10 0 0 0 12 2ZM10 4a9 9 0 1 0 10 10H10z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2l-2 1.8v1m0 3v.1"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h11"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-.8 3-2.8 1.6-3 .2-1.6 2.8 1.5 2.6.1 3.2 2.8 1.7L8 18l1 3h6l1-3 2.8.1 2.8-1.7.1-3.2 1.5-2.6-1.6-2.8-3-.2L15.8 6 15 3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
+<div class="app-shell" id="appShell">
+ <nav class="app-nav" aria-label="Сервисы">
+  <div class="app-logo" aria-label="ОРМ"></div>
+  <div class="app-plus" aria-hidden="true"><svg class="icon l"><use href="#i-plus"/></svg></div>
+  <div class="app-nav-divider"></div>
+  <span class="app-nav-item" title="Главная"><svg class="icon"><use href="#i-home"/></svg></span>
+  <span class="app-nav-item" title="Инциденты"><svg class="icon"><use href="#i-zap"/></svg></span>
+  <span class="app-nav-item" title="Задачи"><svg class="icon"><use href="#i-task"/></svg></span>
+  <button class="app-nav-item active" data-app="registry" title="Оценка рисков" aria-label="Оценка рисков"><svg class="icon"><use href="#i-activity"/></svg></button>
+  <span class="app-nav-item" title="Лимиты"><svg class="icon"><use href="#i-chart"/></svg></span>
+  <span class="app-nav-item" title="Акты"><svg class="icon"><use href="#i-file"/></svg></span>
+  <span class="app-nav-item" title="Арбитраж"><svg class="icon"><use href="#i-scale"/></svg></span>
+  <span class="app-nav-item" title="Риск поведения"><svg class="icon"><use href="#i-shield"/></svg></span>
+  <span class="app-nav-item" title="Меры"><svg class="icon"><use href="#i-target"/></svg></span>
+  <span class="app-nav-item" title="КИР"><svg class="icon"><use href="#i-alert"/></svg></span>
+  <span class="app-nav-item" title="Аутсорсинг"><svg class="icon"><use href="#i-swap"/></svg></span>
+  <span class="app-nav-item" title="Аналитика"><svg class="icon"><use href="#i-pie"/></svg></span>
+  <span class="app-nav-item" title="AI"><svg class="icon"><use href="#i-sparkles"/></svg></span>
+  <div class="app-nav-divider app-nav-end"></div><span class="app-nav-item app-nav-end" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>
+ </nav>
+ <header class="app-header"><svg class="icon l" aria-hidden="true"><use href="#i-help"/></svg><div class="profile"><div class="avatar">АВ</div><div class="profile-meta">Волкова Анна<small>Риск-менеджер (ЦА)</small></div></div><svg class="icon l" aria-hidden="true"><use href="#i-logout"/></svg></header>
+ <main class="app-content" id="appContent"></main>
+</div>
+<button class="scrim" id="scrim" data-action="close" aria-label="Закрыть историю" tabindex="-1"></button>
+<div class="demo-dock">
+ <button class="demo-trigger" data-app="demo" aria-label="Настройки прототипа" aria-expanded="false"><span class="demo-dot"></span> Прототип <svg class="icon s"><use href="#i-filter"/></svg></button>
+ <section class="demo-panel" id="demoPanel" aria-label="Настройки демонстрации">
+  <div class="demo-panel-title">Настройки прототипа<button data-app="demo" aria-label="Закрыть настройки"><svg class="icon s"><use href="#i-close"/></svg></button></div>
+  <div><div class="control-title">Композиция дровера</div><div class="choose">
+   <button class="choice on" data-variant="a"><span class="radio-dot"></span><strong>А · Таймлайн</strong></button>
+   <button class="choice" data-variant="b"><span class="radio-dot"></span><strong>Б · По этапам</strong></button>
+  </div></div>
+  <div><div class="control-title">Объём истории</div><div class="segment" id="sizeOptions"><button data-size="small">Малая</button><button class="on" data-size="medium">Средняя</button><button data-size="large">Полная</button></div><div class="scenario-caption" id="scenarioCaption"></div></div>
+  <div><div class="control-title">Этап реализации</div><div class="segment" id="phaseOptions"><button data-phase="1" class="on">Этап 1</button><button data-phase="2">Этап 2</button></div><div class="scenario-caption" id="phaseCaption"></div></div>
+  <div class="studio-footer"><button class="primary" id="openDrawer"><svg class="icon s"><use href="#i-history"/></svg> Открыть историю</button><button class="plain" id="resetDemo">Сбросить</button></div>
+  <p class="intro-note">Настройки демонстрации, не часть интерфейса сервиса. Данные вымышлены.</p>
+ </section>
+</div>
+<aside class="drawer" id="drawer" aria-label="История оценки" >
+  <button class="dismiss" data-action="close" title="Закрыть историю" aria-label="Закрыть историю"><svg class="icon l"><use href="#i-close"/></svg></button>
+  <div class="drawer-header" id="drawerHeader"></div>
+  <div class="scroll" id="scroll" tabindex="0" aria-label="Список событий"><div id="historyContent"></div></div>
+</aside>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), ic=(id,cl='')=>'<svg class="icon '+cl+'" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
+const actors={
+ owner:{name:'Кузнецова Мария Сергеевна',role:'Владелец процесса',source:'user',dept:'Розничный бизнес'},
+ editor:{name:'Волков Андрей Игоревич',role:'Владелец процесса',source:'user',dept:'Розничный бизнес'},
+ oracle:{name:'Оракул',role:'Автоматически',source:'system',dept:''},
+ sys:{name:'СберОРМ',role:'Автоматически',source:'system',dept:''},
+ pd:{name:'АС ПО',role:'Автоматически',source:'system',dept:'ПД'},
+ dm:{name:'Смирнова Елена Викторовна',role:'Аналитик ДМиК',source:'user',dept:'ДМиК'},
+ dms:{name:'СберОРМ',role:'Автоматически',source:'system',dept:'ДМиК'},
+ cyber:{name:'Соколов Дмитрий Олегович',role:'Аналитик КБ',source:'user',dept:'ДКБ'},
+ rp:{name:'Петрова Анна Павловна',role:'Риск-партнёр',source:'user',dept:'УОР'},
+ cp:{name:'Морозов Алексей Иванович',role:'Риск-партнёр по риску поведения',source:'user',dept:'CPO'}
+};
+const risks={all:'Карточка оценки',op:'Операционные риски',rep:'Репутационные риски',conduct:'Риск поведения',law:'Правовые и регуляторные риски',cyber:'Риски кибербезопасности',rating:'Риск существенности'};
+const stages={create:'Создание',assess:'Оценка',approve:'На согласовании',decision:'Ожидает решения',approved:'Согласовано',closed:'Закрыто'};
+const stageColors={create:'purple',assess:'yellow',approve:'blue',decision:'blue',approved:'green',closed:'grey'};
+const riskColors={'Низкий риск':'grey','Средний риск':'yellow','Высокий риск':'red','Очень высокий риск':'red','Низкий':'grey','Средний':'yellow','Высокий':'red','Очень высокий':'red','Оценка':'yellow','Готово':'green','Исполнение':'blue','Отправлено':'blue','Согласовано':'green','Отклонено':'red','В работе':'blue'};
+const typeLabels={create:'Создание',add:'Добавлено',edit:'Изменено',remove:'Удалено',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',rating:'Изменение существенности',version:'Версия'};
+const typeVisual={create:['plus','green'],add:['plus','green'],edit:['pen',''],remove:['trash','red'],send:['send','blue'],receive:['check','green'],status:['tag','blue'],file:['file',''],process:['sparkles','purple'],failure:['alert','red'],approval:['check','green'],riskStatus:['tag','blue'],rating:['sparkles','purple'],version:['layers','']};
+const badge=(label,color='grey',cl='')=>'<span class="badge b-'+color+' '+cl+'">'+esc(label)+'</span>';
+const stageTag=(s,cl='')=>badge(stages[s]||s,stageColors[s]||'grey',cl);
+const riskTag=v=>badge(v,riskColors[v]||'grey');
+const value=(v,kind)=>v==null||v===''?'—':kind==='tag'?riskTag(v):kind==='stage'?stageTag(v):esc(v);
+const c=(label,before,after,kind='text')=>({label,before,after,kind});
+let sequence=0;
+function E(day,time,stage,actor,type,title,risk='all',extra={}){return {id:'e'+(++sequence),day,time,stage,actor,type,title,risk,...extra};}
+const allEvents=[
+ E('10.11.2026','09:00','create','owner','create','Создана оценка','all',{link:{label:'Создана на основе RISK-1215',version:1}}),
+ E('10.11.2026','09:05','create','owner','file','Загружен файл','all',{object:'Описание решения.docx'}),
+ E('10.11.2026','09:06','create','oracle','failure','Файл не обработан','all',{object:'Описание решения.docx',comment:'Не удалось распознать таблицу в документе. Загрузите файл в поддерживаемом формате.'}),
+ E('10.11.2026','09:12','create','owner','file','Загружен файл','all',{object:'Описание решения v2.docx'}),
+ E('10.11.2026','09:14','create','oracle','process','Файл обработан, карточка заполнена','all',{object:'Описание решения v2.docx',transition:['Файл успешно загружен','Файл обработан'],changes:[c('Наименование решения',null,'Автоматизация проверки заявок клиентов'),c('Этап жизненного цикла',null,'Проектирование'),c('Признак риска КБ',null,'Да'),c('Риски',null,'Операционные · Кибербезопасность · Правовые и регуляторные')]}),
+ E('10.11.2026','09:15','create','sys','rating','Установлен риск существенности','rating',{transition:[null,'Низкий риск'],transitionKind:'tag'}),
+ E('10.11.2026','09:18','create','owner','add','Добавлен риск','conduct',{changes:[c('Основание',null,'Заполнение чек-листа по риску поведения'),c('Уровень риска',null,'Средний','tag')]}),
+ E('10.11.2026','09:20','assess','owner','status','Начата оценка','all',{transition:['create','assess'],transitionKind:'stage'}),
+ E('10.11.2026','09:26','assess','owner','edit','Изменён уровень риска','op',{transition:['Низкий','Средний'],transitionKind:'tag'}),
+ E('10.11.2026','09:30','assess','owner','edit','Изменены атрибуты риска','op',{changes:[c('Описание риска','Ошибки при автоматизированной проверке данных.','Ошибочная классификация заявки при неполных или противоречивых данных из источников. Возможен повторный запрос документов у клиента.'),c('Потенциальные потери','1 000 000 ₽','3 500 000 ₽'),c('Вероятность','20%','35%'),c('Стратегия реагирования','Принятие','Снижение')]}),
+ E('10.11.2026','09:34','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Наименование меры',null,'Настроить контроль обязательных полей перед отправкой на проверку'),c('Ответственный',null,'Волков Андрей Игоревич'),c('Плановая дата',null,'30.11.2026')]}),
+ E('10.11.2026','09:37','assess','owner','remove','Удалён комментарий','op',{changes:[c('Комментарий','Дополнительная оценка не требуется.',null)]}),
+ E('10.11.2026','09:39','assess','owner','add','Добавлен комментарий','op',{comment:'Необходимо подтвердить расчёт потенциальных потерь на основании выборки за последний квартал.'}),
+ E('10.11.2026','09:40','assess','sys','rating','Изменён риск существенности','rating',{transition:['Низкий риск','Средний риск'],transitionKind:'tag'}),
+ E('10.11.2026','09:45','assess','owner','add','Добавлен риск','rep',{changes:[c('Описание',null,'Возможное снижение удовлетворённости клиентов из-за ошибок в решении'),c('Уровень риска',null,'Низкий','tag')]}),
+ E('10.11.2026','09:52','assess','owner','send','Отправлен запрос в ДМиК','rep',{object:'Запрос DMK-2451'}),
+ E('10.11.2026','10:15','assess','dm','edit','Уточнена оценка репутационного риска','rep',{changes:[c('Описание','Снижение удовлетворённости клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
+ E('10.11.2026','10:16','assess','dm','remove','Удалён атрибут риска','rep',{changes:[c('Дополнительный источник','Черновая оценка от 09.11.2026',null)]}),
+ E('10.11.2026','10:18','assess','dms','receive','Получена оценка от ДМиК','rep',{transition:['Исполнение','Готово'],transitionKind:'tag',comment:'Заключение ДМиК получено. Рекомендации добавлены в карточку оценки.'}),
+ E('10.11.2026','10:24','assess','owner','file','Загружен документ об оценке','law',{object:'Заключение по персональным данным.pdf'}),
+ E('10.11.2026','10:25','assess','oracle','process','Файл обработан','law',{object:'Заключение по персональным данным.pdf',transition:['Файл успешно загружен','Файл обработан']}),
+ E('10.11.2026','10:28','assess','owner','send','Отправлен запрос в ПД (АС ПО)','law',{object:'АС ПО · Заявка PD-3624'}),
+ E('10.11.2026','10:29','assess','pd','receive','Получен статус заявки из АС ПО','law',{transition:['Отправлено','Исполнение'],transitionKind:'tag'}),
+ E('10.11.2026','10:34','assess','owner','edit','Изменена оценка риска поведения','conduct',{transition:['Средний','Высокий'],transitionKind:'tag',changes:[c('Описание','Несвоевременное информирование клиента.','Недостаточная прозрачность условий при автоматическом принятии решения.'),c('Ответы чек-листа','2 признака риска','4 признака риска')]}),
+ E('10.11.2026','10:36','assess','owner','add','Добавлена мера','conduct',{object:'MSR-1043 · Уточнение информации для клиента'}),
+ E('10.11.2026','10:40','assess','owner','remove','Удалена мера','conduct',{object:'MSR-1021 · Ручная сверка',changes:[c('Причина удаления','Мера дублирует контроль обязательных полей',null)]}),
+ E('10.11.2026','10:42','assess','owner','edit','Изменён признак персональных данных','cyber',{changes:[c('Обработка ПДн','Нет','Да'),c('Описание риска','Внутреннее использование данных.','Персональные данные передаются в сервис проверки заявок. Требуется контроль состава передаваемых данных.')]}),
+ E('10.11.2026','10:45','assess','owner','add','Добавлена мера','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
+ E('10.11.2026','10:50','assess','owner','remove','Удалён файл','cyber',{object:'Черновик заключения КБ.pdf'}),
+ E('10.11.2026','10:53','assess','owner','send','Отправлен запрос на согласование КБ','cyber',{object:'DPO-1087 · Запрос в ДКБ'}),
+ E('11.11.2026','09:12','assess','cyber','edit','Изменён уровень риска','cyber',{transition:['Низкий','Средний'],transitionKind:'tag',changes:[c('Рекомендации','—','Ограничить состав передаваемых персональных данных и обеспечить журналирование доступа.')]}),
+ E('11.11.2026','09:16','assess','cyber','approval','Получено заключение аналитика КБ','cyber',{comment:'Согласовано при условии выполнения меры по маскированию чувствительных атрибутов.'}),
+ E('11.11.2026','09:17','assess','sys','riskStatus','Изменён статус риска','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('11.11.2026','09:43','assess','pd','receive','Получено заключение ПД из АС ПО','law',{transition:['Исполнение','Готово'],transitionKind:'tag',object:'Заключение PD-3624.pdf'}),
+ E('11.11.2026','10:05','assess','editor','remove','Удалён риск','rep',{changes:[c('Репутационный риск','Возможное снижение удовлетворённости клиентов',null)],comment:'После уточнения границ решения риск признан неприменимым.'}),
+ E('11.11.2026','10:10','assess','editor','edit','Изменены данные карточки','all',{changes:[c('Подразделение','Розничный бизнес / Управление клиентских решений','Розничный бизнес / Управление цифровых каналов'),c('Риск аутсорсинга','Да','Нет')]}),
+ E('11.11.2026','10:22','assess','editor','riskStatus','Завершена оценка риска','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('11.11.2026','10:23','assess','editor','riskStatus','Завершена оценка риска','conduct',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('11.11.2026','10:25','assess','sys','rating','Изменён риск существенности','rating',{transition:['Средний риск','Высокий риск'],transitionKind:'tag'}),
+ E('11.11.2026','10:32','approve','owner','status','Направлено на согласование','all',{transition:['assess','approve'],transitionKind:'stage',comment:'Оценка завершена. Все выявленные риски и предложенные меры доступны для согласования.'}),
+ E('11.11.2026','13:07','approve','rp','approval','Оценка отклонена риск-партнёром','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь и подтвердить эффективность предложенной меры.'}),
+ E('11.11.2026','13:08','assess','sys','status','Возвращено на оценку','all',{transition:['approve','assess'],transitionKind:'stage'}),
+ E('12.11.2026','09:16','assess','owner','edit','Уточнён расчёт потерь','op',{changes:[c('Потенциальные потери','3 500 000 ₽','2 800 000 ₽'),c('Обоснование расчёта','Предварительный расчёт','Уточнённая оценка на основании фактической выборки за квартал')] }),
+ E('12.11.2026','09:23','assess','owner','edit','Изменена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
+ E('12.11.2026','09:30','approve','owner','status','Повторно направлено на согласование','all',{transition:['assess','approve'],transitionKind:'stage'}),
+ E('12.11.2026','11:04','approve','rp','approval','Согласовано риск-партнёром','op',{outcome:'Согласовано',comment:'Уточнённый расчёт принят. Меры достаточны для снижения риска.'}),
+ E('12.11.2026','11:18','approve','cp','approval','Согласован риск поведения','conduct',{outcome:'Согласовано',comment:'Рекомендация по информированию клиентов включена в план мероприятий.'}),
+ E('12.11.2026','11:20','decision','sys','status','Оценка ожидает решения','all',{transition:['approve','decision'],transitionKind:'stage'}),
+ E('12.11.2026','11:42','decision','owner','file','Загружен документ с решением','all',{object:'Решение об оценке рисков.pdf',changes:[c('Номер решения',null,'SW-122212'),c('Начало действия',null,'12.11.2026'),c('Окончание действия',null,'12.11.2027')]}),
+ E('12.11.2026','11:44','approved','sys','status','Оценка согласована','all',{transition:['decision','approved'],transitionKind:'stage'}),
+ E('20.11.2026','16:01','approved','owner','add','Добавлен комментарий','all',{comment:'Решение заменяется обновлённой оценкой после изменения границ автоматизации.'}),
+ E('20.11.2026','16:03','closed','owner','status','Решение закрыто','all',{transition:['approved','closed'],transitionKind:'stage',comment:'Оценка закрыта в связи с изменением границ решения.'})
+];
+const priorEvents=[
+ E('03.10.2026','12:00','create','owner','create','Создана оценка'),
+ E('03.10.2026','12:07','assess','owner','status','Начата оценка','all',{transition:['create','assess'],transitionKind:'stage'}),
+ E('03.10.2026','12:12','assess','owner','add','Добавлен операционный риск','op',{changes:[c('Уровень риска',null,'Низкий','tag')]}),
+ E('03.10.2026','12:19','approve','owner','status','Направлено на согласование','all',{transition:['assess','approve'],transitionKind:'stage'}),
+ E('04.10.2026','10:10','approved','rp','status','Оценка согласована','all',{transition:['approve','approved'],transitionKind:'stage'}),
+ E('10.11.2026','09:00','closed','owner','status','Создана новая версия оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка RISK-1242',version:2}})
+];
+const mediumIds=[1,4,5,6,8,9,10,11,14,20,22,34,35,37,39,40,46,48];
+const mediumOnly=[
+ E('11.11.2026','10:06','assess','editor','remove','Удалён риск','conduct',{comment:'Риск неприменим к уточнённому периметру решения.'}),
+ E('11.11.2026','10:08','assess','editor','remove','Удалён риск','cyber',{comment:'По результатам уточнения решения отдельная оценка не требуется.'})
+];
+const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
+const sizes={small:{events:allEvents.slice(0,9),caption:'Начало оценки'},medium:{events:[...allEvents.filter(e=>mediumIds.includes(Number(e.id.slice(1)))),...mediumOnly].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))),caption:'Оценка и согласование'},large:{events:allEvents,caption:'Полный жизненный цикл'}};
+const records={
+ medium:{id:'CRA-1000',priorId:'CRA-0915',title:'Страхование приемки квартиры для ипотечных клиентов',dept:'Розничный бизнес',type:'Страховка',defaultSize:'medium',decision:'195/1',role:'Задача',losses:[1000000,1000000,null,null]},
+ large:{id:'CRA-1025',priorId:'CRA-0874',title:'П3314 Осуществление резервного копирования',dept:'Департамент технологической надежности',type:'Процесс',defaultSize:'large',decision:'195/2',role:'Участник',losses:[2800000,500000,null,null]},
+ small:{id:'CRA-1037',priorId:'CRA-0980',title:'Проверка заявок в цифровых каналах',dept:'Дивизион «Транзакционный бизнес»',type:'Продукт',defaultSize:'small',decision:null,role:'Задача',losses:[null,null,null,null]},
+ extra:{id:'CRA-1041',priorId:'CRA-0921',title:'Совершенствование процесса продаж продуктов и услуг',dept:'Дивизион «Транзакционный бизнес»',type:'Процесс',defaultSize:'medium',decision:'195/3',role:'Участник',losses:[1000000,1000000,null,null]}
+};
+const state={variant:'a',size:'medium',phase:'1',tab:'changes',version:2,quick:'all',source:'all',risk:'all',type:'all',query:'',filters:false,open:new Set(),closed:true,screen:'registry',record:'medium',demoOpen:false,listQuery:'',listSearch:false,listFilter:false,listStatus:'all',listQuick:'all',sortNew:true,simple:true,sections:{pending:true,done:true,rejected:true},more:false,listScroll:0};
+const record=()=>records[state.record];
+const currentRecordId=()=>state.version===1?record().priorId:record().id;
+const sizeStage=size=>sizes[size].events.at(-1).stage;
+const sizeSeverity=size=>size==='small'?'Средний':'Высокий';
+const caseLosses=(r,size)=>size==='small'?[null,null,null,null]:size==='large'?[2800000,500000,null,null]:r.losses[0]===null?[1000000,1000000,null,null]:r.losses;
+function adaptEvent(e){
+ let out={...e};
+ if(e.link)out.link={...e.link,label:e.link.version===1?'Создана на основе '+record().priorId:'Новая оценка '+record().id};
+ if(e.id==='e5')out.changes=e.changes.map(x=>x.label==='Наименование решения'?{...x,after:record().title}:x.label==='Риски'&&state.size==='medium'?{...x,after:'Операционные · Кибербезопасность · Правовые и регуляторные · Репутационные · Риск поведения'}:x);
+ if(state.size==='medium'&&e.id==='e9')out.transition=['Низкий','Высокий'];
+ if(state.size==='medium'&&e.id==='e10')out.changes=e.changes.map(x=>x.label==='Потенциальные потери'?{...x,before:'500 000 ₽',after:'1 000 000 ₽'}:x);
+ return out;
+}
+function currentEvents(){return (state.version===1?priorEvents:sizes[state.size].events).map(adaptEvent)}
+const registryOrder=['medium','large','small','extra'];
+function appBadge(label,color){return '<span class="app-badge '+esc(color)+'">'+esc(label)+'</span>'}
+function appStage(stage){return appBadge(stages[stage],stageColors[stage])}
+function levelIcon(level){return '<span class="level-symbol '+(level==='Высокий'?'high':level==='Средний'?'medium':'low')+'">'+(level==='Высокий'?'▴':level==='Средний'?'◆':'▾')+'</span>'}
+function appLevel(level,tag=false){return tag?'<span class="app-badge '+(level==='Высокий'?'red':level==='Средний'?'yellow':'grey')+'">'+levelIcon(level)+esc(level)+'</span>':'<span class="risk-level">'+levelIcon(level)+esc(level)+'</span>'}
+function money(n){if(n==null)return '—'; if(!state.simple)return n.toLocaleString('ru-RU')+' ₽'; if(n>=1000000)return (n/1000000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽';return (n/1000000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽'}
+function lossGrid(vals){return '<div class="loss-grid">'+['Прямые потери','Косвенные потери','Кредитные потери','Потери 3-х лиц'].map((l,i)=>'<div class="loss-cell"><div class="loss-label">'+l+'</div><div class="loss-value">'+money(vals[i])+'</div></div>').join('')+'</div>'}
+function recordSize(key){return key===state.record?state.size:records[key].defaultSize}
+function registryCard(key){const r=records[key],size=recordSize(key);return '<button class="registry-card" data-record="'+key+'" aria-label="Открыть оценку '+esc(r.id)+'"><div class="registry-head"><div class="registry-text"><div class="registry-title">'+esc(r.title)+'</div><div class="registry-sub"><span>'+esc(r.dept)+'</span><span>'+esc(r.type)+'</span><span>Кузнецова М. С.</span></div></div><div class="registry-side"><div class="registry-tags">'+appStage(sizeStage(size))+appLevel(sizeSeverity(size),true)+'</div><div class="registry-decision">'+(r.decision&&size!=='small'?'Решение № '+esc(r.decision)+' от 12.11.2026':esc(r.id))+'</div></div></div>'+lossGrid(caseLosses(r,size))+'</button>'}
+function registryKeys(){let keys=registryOrder.filter(k=>state.listQuick==='all'||(state.listQuick==='tasks'?records[k].role==='Задача':records[k].role==='Участник'));if(state.listStatus!=='all')keys=keys.filter(k=>sizeStage(recordSize(k))===state.listStatus);if(state.listQuery.trim())keys=keys.filter(k=>[records[k].title,records[k].id,records[k].dept,records[k].type].join(' ').toLowerCase().includes(state.listQuery.trim().toLowerCase()));return state.sortNew?keys:[...keys].reverse()}
+function renderRegistry(){
+ let keys=registryKeys();
+ const quick=[['all','Все события',registryOrder.length],['tasks','Мои задачи',registryOrder.filter(k=>records[k].role==='Задача').length],['member','Я участник',registryOrder.filter(k=>records[k].role==='Участник').length]];
+ return '<section class="page"><div class="page-title"><h1>Оценка рисков</h1><div class="page-sep"></div><div class="mode-switch"><span class="chosen">Продукты и процессы</span><span>Риск непрерывности</span></div><div class="page-actions"><button class="app-icon-btn white" data-app="demo" title="Настройки демонстрации">'+ic('settings')+'</button><button class="app-green-btn" disabled title="Создание не входит в сценарий">'+ic('plus','l')+' Создать оценку</button></div></div><div class="legacy-toolbar"><div class="app-segment">'+quick.map(([k,l,n])=>'<button data-list-quick="'+k+'" class="'+(state.listQuick===k?'on':'')+'">'+l+' <span class="app-count">'+n+'</span></button>').join('')+'</div><div class="list-tools">'+(state.listSearch?'<input id="registryQuery" type="search" placeholder="Поиск по оценкам" value="'+esc(state.listQuery)+'" aria-label="Поиск по оценкам">':'')+'<button class="app-icon-btn '+(state.listSearch?'active':'')+'" data-app="listSearch" aria-label="Поиск">'+ic('search')+'</button><button class="app-sort" data-app="sort">'+ic('sort')+' '+(state.sortNew?'Новые':'Старые')+'</button><button class="app-icon-btn '+(state.listStatus!=='all'?'active':'')+'" data-app="listFilter" aria-label="Фильтры реестра">'+ic('filter')+'</button>'+(state.listFilter?'<div class="list-pop"><label for="registryStatus">Статус оценки</label><select id="registryStatus">'+opt('all','Все статусы',state.listStatus)+Object.entries(stages).map(([k,l])=>opt(k,l,state.listStatus)).join('')+'</select><button class="app-outline-btn" data-app="listFilterApply">Применить</button></div>':'')+'</div></div><div class="entries" id="entries">'+(keys.length?keys.map(registryCard).join(''):'<div class="empty"><h3>Оценки не найдены</h3><button data-app="listClear" class="app-outline-btn">Сбросить фильтры</button></div>')+'</div></section>';
+}
+function riskData(size){
+ if(size==='small')return {pending:[['Операционные риски',3,'Средний','Оценка',null,true],['Правовой и регуляторный риск',3,'Средний','Оценка',null,true],['Риск поведения',1,'Средний','Оценка',null,false]],done:[],rejected:[]};
+ if(size==='medium')return {pending:[],done:[['Операционные риски',3,'Высокий','Готово',1000000,true],['Правовой и регуляторный риск',3,'Высокий','Готово',1000000,true]],rejected:[['Риск поведения',1,null,'Удалено',null,false],['Репутационный риск',1,null,'Удалено',null,false],['Риск кибербезопасности',1,null,'Удалено',null,false]]};
+ return {pending:[],done:[['Операционные риски',3,'Высокий','Готово',2800000,true],['Правовой и регуляторный риск',3,'Средний','Готово',500000,true],['Риск поведения',1,'Высокий','Готово',null,false],['Риск кибербезопасности',1,'Средний','Готово',null,true]],rejected:[['Репутационный риск',1,null,'Удалено',null,false]]};
+}
+function riskRow(r){return '<div class="risk-row"><span class="risk-row-icon">'+(r[5]?ic('sparkles','s'):'')+'</span><div class="risk-row-main">'+esc(r[0])+' <span class="risk-n">'+r[1]+'</span>'+(r[2]?appLevel(r[2]):'')+'</div><div class="risk-row-status">'+appBadge(r[3],r[3]==='Готово'?'green':r[3]==='Удалено'?'red':'yellow')+'</div><span class="risk-money">'+money(r[4])+'</span><span class="risk-end">'+ic('right')+'</span></div>'}
+function riskSection(key,title,items,round=''){let count=items.length,total=items.reduce((n,x)=>n+(x[4]||0),0),open=state.sections[key];return '<section class="detail-card '+round+'"><button class="risk-section-button" data-section="'+key+'" aria-expanded="'+open+'"><span class="accordion-circle '+(!open?'folded':'')+'">'+ic('chevron','s')+'</span><span class="risk-section-title">'+title+' <span class="risk-section-count">'+count+'</span></span><span class="risk-total">'+(total?money(total):'—')+'</span></button>'+(count&&open?'<div class="risk-list">'+items.map(riskRow).join('')+'</div>':'')+'</section>'}
+function renderDetail(){
+ const r=record(),size=state.size,s= sizeStage(size),riskRows=riskData(size),level=sizeSeverity(size);
+ const bannerText=s==='decision'?'Для принятия решения по рискам выгрузите результаты оценки и инициируйте согласование решения.':s==='closed'?'Оценка завершена. Решение закрыто, история изменений доступна для просмотра.':'Оценка находится в работе. Проверьте выявленные риски и завершите оценку.';
+ const bannerTitle=s==='decision'?'Оценка рисков завершена':s==='closed'?'Решение закрыто':'Необходимо завершить оценку';
+ const heading='<div class="detail-heading"><button class="back-circle" data-app="registry" aria-label="Вернуться к реестру">'+ic('back','l')+'</button><div><h1>'+esc(r.title)+'</h1><div class="level-line">Уровень существенности: '+appLevel(level)+'</div></div></div>';
+ const more=state.more?'<div class="info-more-text">Подразделение: '+esc(r.dept)+'<br>Тип оценки: '+esc(r.type)+'<br>Версия: 2</div>':'';
+ let historyButton='<button class="history-entry" data-app="history">'+(state.phase==='2'?'История версий и изменений':'История изменений')+ic('history')+'</button>';
+ return '<section class="page"><div class="detail-grid"><div class="detail-main">'+heading+'<section class="info-banner"><div class="info-i">i</div><div><h3>'+bannerTitle+'</h3><p>'+bannerText+'</p>'+(size!=='small'?'<button class="banner-link" disabled title="Экспорт не входит в сценарий">'+ic('download')+' Скачать оценку</button>':'')+'</div></section><section class="detail-card detail-loss">'+lossGrid(caseLosses(r,size))+'</section>'+riskSection('pending','Риски в оценке',riskRows.pending)+riskSection('done','Оцененные риски',riskRows.done)+riskSection('rejected','Отклоненные риски',riskRows.rejected,'round-bottom')+'</div><div class="detail-aside"><div class="simple-card"><div><div class="simple-title">Применить упрощение чисел</div><div class="simple-sub">Не «1 000 000 ₽», а «1 млн ₽»</div></div><button class="switch '+(state.simple?'on':'')+'" role="switch" aria-checked="'+state.simple+'" aria-label="Упрощение чисел" data-app="simple"></button></div><section class="info-card"><h3>Информация</h3><div class="info-grid"><span class="info-label">Статус:</span><span class="info-value">'+appStage(s)+'</span><span class="info-label">ID:</span><span class="info-value">'+r.id+'</span><span class="info-label">Тип:</span><span class="info-value">'+esc(r.type)+'</span><span class="info-label">Создано:</span><span class="info-value">10.11.2026<small>'+(size==='small'?'1 день в работе':size==='medium'?'3 дня в работе':'10 дней в работе')+'</small></span><span class="info-label">Автор:</span><span class="info-value">Кузнецова М. С.</span></div><button class="info-more" data-app="more" aria-expanded="'+state.more+'">Подробнее об оценке '+ic(state.more?'chevron':'right')+'</button>'+more+'</section>'+historyButton+'<section class="detail-actions"><button class="app-outline-btn" disabled title="Экспорт не входит в сценарий">'+ic('download')+' Скачать оценку</button><button class="app-green-btn" disabled title="Изменение статуса не входит в сценарий">'+(s==='closed'?'Создать на основе':'Продолжить')+'</button></section></div></div></section>';
+}
+let renderedScreen=null;
+function renderApp(){
+ const main=$('#appContent'),oldTop=main.scrollTop;
+ if(renderedScreen==='registry'&&state.screen==='detail')state.listScroll=oldTop;
+ const changed=renderedScreen!==state.screen;
+ main.innerHTML=state.screen==='registry'?renderRegistry():renderDetail();
+ main.scrollTop=changed?(state.screen==='registry'?state.listScroll:0):oldTop;
+ renderedScreen=state.screen;
+}
+function navigateRecord(key){if(!records[key])return;state.record=key;state.size=records[key].defaultSize;state.screen='detail';state.closed=true;state.version=2;state.tab='changes';state.sections={pending:state.size==='small',done:true,rejected:true};state.more=false;state.demoOpen=false;resetFilters();defaultOpen();render(true)}
+function showHistory(){state.screen='detail';state.closed=false;state.demoOpen=false;state.version=2;state.tab='changes';state.listFilter=false;resetFilters();defaultOpen();render(true);$('#scroll').focus({preventScroll:true})}
+function goRegistry(){state.screen='registry';state.closed=true;state.demoOpen=false;state.filters=false;render(true)}
+function refreshListEntries(){const el=$('#entries');if(el)el.innerHTML=registryKeys().map(registryCard).join('')||'<div class="empty"><h3>Оценки не найдены</h3><button data-app="listClear" class="app-outline-btn">Сбросить фильтры</button></div>'}
+function currentStage(){return currentEvents().at(-1).stage}
+function unique(arr){return [...new Set(arr)]}
+function sortDescending(events){return [...events].sort((a,b)=>{const da=a.day.split('.').reverse().join('')+a.time, db=b.day.split('.').reverse().join('')+b.time;return db.localeCompare(da)||Number(b.id.slice(1))-Number(a.id.slice(1))})}
+// A status-change event is an independent boundary. All other events by the same actor
+// are grouped within the same date and uninterrupted card-stage block.
+function getDateBlocks(events){
+ let map=[];
+ for(const e of sortDescending(events)){
+  let date=map.at(-1);
+  if(!date||date.day!==e.day){date={day:e.day,blocks:[]};map.push(date)}
+  let block=date.blocks.at(-1);
+  if(!block||block.stage!==e.stage||block.ended){block={stage:e.stage,events:[],ended:false};date.blocks.push(block)}
+  block.events.push(e);
+  if(e.type==='status')block.ended=true;
+ }
+ return map.map(date=>({...date,blocks:date.blocks.map(block=>{
+  const groups=[], byActor=new Map();
+  for(const e of block.events){
+   if(e.type==='status'){groups.push({key:'s-'+e.id,events:[e]});continue}
+   let g=byActor.get(e.actor);
+   if(!g){g={key:'g-'+e.id,events:[]};byActor.set(e.actor,g);groups.push(g)}
+   g.events.push(e);
+  }
+  return {...block,groups};
+ })}));
+}
+function matches(e){
+ const actor=actors[e.actor];
+ if(state.quick==='data'&&!['add','edit','remove','rating'].includes(e.type))return false;
+ if(state.quick==='status'&&!['status','riskStatus'].includes(e.type))return false;
+ if(state.quick==='system'&&actor.source!=='system')return false;
+ if(state.source!=='all'&&actor.source!==state.source)return false;
+ if(state.risk!=='all'&&e.risk!==(state.risk==='card'?'all':state.risk))return false;
+ if(state.type!=='all'&&e.type!==state.type)return false;
+ if(state.query.trim()){
+  const hay=[e.title,e.day,e.time,actor.name,actor.role,actor.dept,risks[e.risk],stages[e.stage],e.object,e.comment,e.outcome,e.link?.label,...(e.transition||[]),...(e.changes||[]).flatMap(c=>[c.label,c.before,c.after])].join(' ').toLowerCase();
+  if(!hay.includes(state.query.toLowerCase().trim()))return false;
+ }
+ return true;
+}
+function filteredDates(){return getDateBlocks(currentEvents()).map(d=>({...d,blocks:d.blocks.map(b=>({...b,groups:b.groups.map(g=>({...g,events:g.events.filter(matches)})).filter(g=>g.events.length)})).filter(b=>b.groups.length)})).filter(d=>d.blocks.length)}
+function plural(n,a,b,c){let m=n%100,k=n%10;return n+' '+(m>=11&&m<=14?c:k===1?a:k>=2&&k<=4?b:c)}
+const evCount=n=>plural(n,'событие','события','событий');
+function author(e,inline=false){
+ const a=actors[e.actor]; const department=state.phase==='2'&&a.dept&&a.dept!==a.role?' · '+esc(a.dept):'';
+ return '<span class="'+(a.source==='system'?'source':'')+'">'+(a.source==='system'?ic('sparkles','s'):'')+'<b>'+esc(a.name)+'</b></span> · '+esc(a.role)+department;
+}
+function transition(e){
+ if(!e.transition)return '';
+ const [before,after]=e.transition, kind=e.transitionKind||'text';
+ const render=v=>kind==='stage'?stageTag(v):kind==='tag'?riskTag(v):badge(v,'neutral');
+ return '<div class="transition">'+(before?render(before)+ic('arrow','s'):'')+render(after)+'</div>';
+}
+const chevron=(open)=>ic('chevron','chev '+(open?'up':''));
+function detailBox(e,kind){
+ const key=kind+'-'+e.id, open=state.open.has(key), isComment=kind==='comment',label=isComment?'Комментарий':'Внесённые изменения';
+ let content='';
+ if(open){
+  if(isComment)content='<div class="detail-content"><div class="comment">'+esc(e.comment)+'</div></div>';
+  else content='<div class="detail-content"><div class="changes-head"><span>Атрибут</span><span>Было</span><span></span><span>Стало</span></div>'+e.changes.map(x=>'<div class="change"><span>'+esc(x.label)+'</span><span class="old">'+value(x.before,x.kind)+'</span>'+ic('arrow','s arrow')+'<span class="new">'+value(x.after,x.kind)+'</span></div>').join('')+'</div>';
+ }
+ return '<div class="detail-box"><button type="button" class="detail-toggle" data-toggle="'+key+'" aria-expanded="'+open+'"><span>'+label+(!isComment?'<span class="num">'+e.changes.length+'</span>':'')+'</span>'+(isComment&&!open?'<span class="preview">'+esc(e.comment)+'</span>':'')+chevron(open)+'</button>'+content+'</div>';
+}
+function objectInfo(e){
+ if(e.link){
+  return '<div class="object">'+ic('layers','s')+'<button data-version="'+e.link.version+'">'+esc(e.link.label)+' '+ic('external','s')+'</button></div>';
+ }
+ return e.object?'<div class="object">'+ic(e.type==='file'||e.type==='failure'||e.type==='process'?'file':'tag','s')+'<span>'+esc(e.object)+'</span></div>':'';
+}
+function eventExtra(e){
+ return (e.risk!=='all'?'<div class="subject">'+esc(risks[e.risk])+'</div>':'')+transition(e)+objectInfo(e)+(e.changes?.length?detailBox(e,'changes'):'')+(e.comment?detailBox(e,'comment'):'');
+}
+function actionTag(e){if(e.outcome)return badge(e.outcome,e.outcome==='Отклонено'?'red':'green');if(['add','remove','edit','send','receive'].includes(e.type))return badge(typeLabels[e.type],{add:'green',remove:'red',edit:'blue',send:'blue',receive:'green'}[e.type]);return ''}
+function subevent(e){return '<div class="subevent"><div class="sub-row"><span class="sub-time">'+e.time+'</span><span class="sub-heading">'+esc(e.title)+'</span>'+actionTag(e)+'</div>'+eventExtra(e)+'</div>'}
+function marker(e,group){
+ let [ico,color]=group?['pen','']:typeVisual[e.type]||['tag','']; 
+ if(e.type==='status')color=stageColors[e.stage];
+ if(actors[e.actor].source==='system'&&e.type!=='status'&&e.type!=='failure'){ico='sparkles';color='purple'}
+ if(e.outcome==='Отклонено'){ico='alert';color='red'}
+ return '<span class="mark '+color+'">'+ic(ico)+'</span>';
+}
+function groupTime(g){let first=g.events[0],last=g.events.at(-1);return first.time===last.time?first.time:last.time+'–'+first.time}
+function renderGroup(g){
+ const e=g.events[0],many=g.events.length>1,open=state.open.has(g.key);
+ const meta='<div class="event-meta"><span>'+groupTime(g)+'</span>'+stageTag(e.stage,'stage-tag')+'</div>';
+ if(!many)return '<article class="event '+(e.type==='status'?'status-event':'')+'">'+marker(e,false)+'<div>'+meta+'<div class="event-title">'+esc(e.title)+' '+(e.outcome?actionTag(e):'')+'</div><div class="actor">'+author(e)+'</div>'+eventExtra(e)+'</div></article>';
+ let subjects=unique(g.events.map(x=>risks[x.risk])).filter(Boolean);
+ let summary=subjects.slice(0,3).join(' · ')+(subjects.length>3?' · ещё '+(subjects.length-3):'');
+ return '<article class="event grouped">'+marker(e,true)+'<div>'+meta+'<div class="event-title">'+esc(actors[e.actor].name)+'</div><div class="actor">'+(actors[e.actor].source==='system'?'Автоматически':esc(actors[e.actor].role))+(state.phase==='2'&&actors[e.actor].dept?' · '+esc(actors[e.actor].dept):'')+'</div><div class="group-panel"><button class="group-toggle" data-toggle="'+g.key+'" aria-expanded="'+open+'"><span>'+evCount(g.events.length)+'</span>'+chevron(open)+'</button>'+(!open?'<div class="group-summary">'+esc(summary)+'</div>':'')+(open?'<div class="group-body">'+g.events.map(subevent).join('')+'</div>':'')+'</div></div></article>';
+}
+function renderDates(dates){
+ return dates.map(d=>{
+  const count=d.blocks.reduce((n,b)=>n+b.groups.reduce((m,g)=>m+g.events.length,0),0);
+  const title='<h3 class="date-heading">'+d.day+' <small>'+evCount(count)+'</small></h3>';
+  if(state.variant==='a')return '<section class="date-set">'+title+'<div class="timeline">'+d.blocks.map(b=>b.groups.map(renderGroup).join('')).join('')+'</div></section>';
+  return '<section class="date-set">'+title+d.blocks.map(b=>'<div class="stage-block"><div class="stage-head"><span class="stage-label">'+stageTag(b.stage)+'</span><small>'+evCount(b.groups.reduce((n,g)=>n+g.events.length,0))+'</small></div>'+b.groups.map(renderGroup).join('')+'</div>').join('')+'</section>';
+ }).join('');
+}
+function versionCard(n){
+ const curr=n===2, status=curr?sizes[state.size].events.at(-1).stage:'closed',key='version-'+n,open=state.open.has(key);
+ const rating=curr?sizeSeverity(state.size)+' риск':'Низкий риск';
+ const dept=curr&&state.size==='large'?[['УОР','Согласовано'],['CPO','Согласовано'],['ПД','Готово'],['ДКБ','Готово']]:curr&&state.size==='medium'?[['УОР','В работе'],['CPO','В работе'],['ПД','Исполнение'],['ДКБ','В работе']]:[['УОР','Согласовано'],['CPO','—'],['ПД','—'],['ДКБ','—']];
+ return '<div class="version"><div class="version-title">'+ic('tag')+' Версия '+n+' '+stageTag(status)+'<button data-version="'+n+'">Открыть '+ic('external','s')+'</button></div><div class="meta-line">'+(n===2?record().id+' · 10.11.2026':record().priorId+' · 03.10.2026')+(n===state.version?' · Текущая карточка':'')+'</div><div class="version-details"><button data-toggle="'+key+'" aria-expanded="'+open+'"><span>Риск существенности:</span>'+riskTag(rating)+chevron(open)+'</button>'+(open?'<div class="departments">'+dept.map(([name,v])=>'<div><strong>'+esc(name)+'</strong>'+badge(v,riskColors[v]||'grey')+'</div>').join('')+'</div>':'')+'</div></div>';
+}
+const quickOptions=[['all','Все события'],['data','Изменения'],['status','Статусы'],['system','Системные']];
+function activeFilters(){return Number(state.source!=='all')+Number(state.risk!=='all')+Number(state.type!=='all')+Number(!!state.query.trim())}
+function opt(value,label,selected){return '<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>'}
+function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Например, мера или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
+function renderHeader(){
+ const stage=currentStage(), tabs=state.phase==='2'?'<div class="segment tabs"><button data-tab="changes" class="'+(state.tab==='changes'?'on':'')+'">Изменения</button><button data-tab="versions" class="'+(state.tab==='versions'?'on':'')+'">Версии</button></div>':'';
+ const tabsName=state.phase==='2'?'История версий и изменений':'История изменений';
+ let toolbar=state.tab==='changes'?'<div class="toolbar"><div class="pills">'+quickOptions.map(([v,label])=>'<button class="pill '+(state.quick===v?'on':'')+'" data-quick="'+v+'">'+label+'</button>').join('')+'</div><div class="filter-wrap"><button class="filter-button '+(activeFilters()?'active':'')+'" title="Дополнительные фильтры" aria-label="Дополнительные фильтры" aria-expanded="'+state.filters+'" data-action="filter">'+ic('filter')+'</button>'+(activeFilters()?'<span class="filter-count">'+activeFilters()+'</span>':'')+filterPop()+'</div></div>':'';
+ const filtered=currentEvents().filter(matches).length;
+ let result=state.tab==='changes'?'<div class="result-line"><span>'+evCount(filtered)+(filtered!==currentEvents().length?' из '+currentEvents().length:'')+' · Сначала новые</span><button data-action="expandAll">'+ic('expanded','s')+'Раскрыть всё</button><button data-action="collapseAll">'+ic('collapsed','s')+'Свернуть</button></div>':'<div class="result-line"><span>2 версии · Сначала новые</span></div>';
+ $('#drawerHeader').innerHTML=(state.version!==2?'<button class="version-back visible" data-version="2">'+ic('back','s')+' К текущей оценке</button>':'')+'<div class="header-title"><h2>'+tabsName+'</h2><button class="header-close-mobile" data-action="close" aria-label="Закрыть">'+ic('close')+'</button></div><div class="meta-line"><span>'+currentRecordId()+'</span><span class="dot-text">·</span>'+stageTag(stage)+(state.phase==='2'?'<span class="dot-text">·</span><span>Версия '+state.version+'</span>':'')+'</div>'+tabs+toolbar+result;
+}
+function renderContent(){
+ if(state.tab==='versions'){
+  $('#historyContent').innerHTML='<div class="version-note">Версии оценок, созданных на основании предыдущих.</div>'+versionCard(2)+versionCard(1);
+ }else{
+  const dates=filteredDates();
+  $('#historyContent').innerHTML=dates.length?renderDates(dates):'<div class="empty"><div class="empty-icon">'+ic('search','l')+'</div><h3>События не найдены</h3><p>Попробуй изменить фильтры или поисковый запрос.</p><button class="primary" data-action="resetFilters">Сбросить фильтры</button></div>';
+ }
+}
+function renderStudio(){
+ document.querySelectorAll('[data-variant]').forEach(x=>{x.classList.toggle('on',x.dataset.variant===state.variant);x.setAttribute('aria-pressed',String(x.dataset.variant===state.variant))});
+ document.querySelectorAll('[data-size]').forEach(x=>{x.classList.toggle('on',x.dataset.size===state.size);x.setAttribute('aria-pressed',String(x.dataset.size===state.size))});
+ document.querySelectorAll('[data-phase]').forEach(x=>{x.classList.toggle('on',x.dataset.phase===state.phase);x.setAttribute('aria-pressed',String(x.dataset.phase===state.phase))});
+ $('#scenarioCaption').textContent=evCount(sizes[state.size].events.length)+' · '+sizes[state.size].caption.split(' · ')[0];
+ $('#phaseCaption').textContent=state.phase==='1'?'Изменения, без версионности':'Изменения и версии, подразделения инициаторов';
+ $('#demoPanel').classList.toggle('open',state.demoOpen);document.querySelector('.demo-trigger')?.setAttribute('aria-expanded',String(state.demoOpen));
+}
+function render(top=false){
+ const scroll=$('#scroll'),y=scroll.scrollTop;
+ renderApp();renderStudio();renderHeader();renderContent();scroll.scrollTop=top?0:y;
+ $('#drawer').classList.toggle('closed',state.closed);$('#drawer').setAttribute('aria-hidden',String(state.closed));$('#drawer').inert=state.closed;$('#scrim').classList.toggle('visible',!state.closed);$('#appShell').inert=!state.closed;
+}
+function resetFilters(){Object.assign(state,{quick:'all',source:'all',risk:'all',type:'all',query:'',filters:false})}
+function defaultOpen(){
+ state.open.clear();
+ if(state.size==='small')for(const date of getDateBlocks(currentEvents()))for(const block of date.blocks)for(const g of block.groups)if(g.events.length>1)state.open.add(g.key);
+}
+function openVersion(n){
+ state.version=Number(n);state.tab='changes';resetFilters();defaultOpen();render(true);
+}
+function demoReset(){Object.assign(state,{variant:'a',size:'medium',phase:'1',tab:'changes',version:2,closed:true,screen:'registry',record:'medium',demoOpen:false,listQuery:'',listSearch:false,listFilter:false,listStatus:'all',listQuick:'all',sortNew:true,simple:true,sections:{pending:false,done:true,rejected:true},more:false,listScroll:0});resetFilters();defaultOpen();render(true)}
+function expandAll(){
+ if(state.tab==='versions'){state.open.add('version-1');state.open.add('version-2');return;}
+ for(const d of filteredDates())for(const b of d.blocks)for(const g of b.groups){state.open.add(g.key);for(const e of g.events){if(e.changes)state.open.add('changes-'+e.id);if(e.comment)state.open.add('comment-'+e.id)}}
+}
+document.addEventListener('click',ev=>{
+ const btn=ev.target.closest('button');
+ if(!btn){if(state.filters&&!ev.target.closest('.filter-wrap')){state.filters=false;renderHeader()}return;}
+ if(btn.id==='openDrawer'){showHistory();return}
+ if(btn.id==='resetDemo'){demoReset();return}
+ if(btn.dataset.record){navigateRecord(btn.dataset.record);return}
+ if(btn.dataset.listQuick){state.listQuick=btn.dataset.listQuick;renderApp();return}
+ if(btn.dataset.section){state.sections[btn.dataset.section]=!state.sections[btn.dataset.section];renderApp();return}
+ if(btn.dataset.app){
+  switch(btn.dataset.app){
+   case'registry':goRegistry();break;
+   case'history':showHistory();break;
+   case'demo':state.demoOpen=!state.demoOpen;renderStudio();break;
+   case'simple':state.simple=!state.simple;renderApp();break;
+   case'more':state.more=!state.more;renderApp();break;
+   case'listSearch':state.listSearch=!state.listSearch;if(!state.listSearch)state.listQuery='';renderApp();if(state.listSearch)$('#registryQuery')?.focus();break;
+   case'sort':state.sortNew=!state.sortNew;renderApp();break;
+   case'listFilter':state.listFilter=!state.listFilter;renderApp();break;
+   case'listFilterApply':state.listStatus=$('#registryStatus').value;state.listFilter=false;renderApp();break;
+   case'listClear':state.listStatus='all';state.listQuery='';state.listQuick='all';state.listFilter=false;renderApp();break;
+  }return;
+ }
+
+ if(btn.dataset.variant){state.variant=btn.dataset.variant;render();return}
+ if(btn.dataset.size){state.size=btn.dataset.size;state.version=2;state.tab='changes';if(state.screen==='registry'){state.record=state.size;state.screen='detail'}state.sections={pending:state.size==='small',done:true,rejected:true};resetFilters();defaultOpen();render(true);return}
+ if(btn.dataset.phase){state.phase=btn.dataset.phase;state.version=2;state.tab='changes';resetFilters();defaultOpen();render(true);return}
+ if(btn.dataset.tab){state.tab=btn.dataset.tab;state.filters=false;render(true);return}
+ if(btn.dataset.quick){state.quick=btn.dataset.quick;state.filters=false;render(true);return}
+ if(btn.dataset.version){openVersion(btn.dataset.version);return}
+ if(btn.dataset.toggle){const key=btn.dataset.toggle;const y=$('#scroll').scrollTop;state.open.has(key)?state.open.delete(key):state.open.add(key);renderContent();$('#scroll').scrollTop=y;document.querySelector('[data-toggle=\"'+key+'\"]')?.focus({preventScroll:true});return}
+ switch(btn.dataset.action){
+  case'close':state.closed=true;state.filters=false;render();document.querySelector('.history-entry')?.focus({preventScroll:true});break;
+  case'filter':state.filters=!state.filters;renderHeader();break;
+  case'applyFilters':state.query=$('#filterQuery').value;state.source=$('#filterSource').value;state.risk=$('#filterRisk').value;state.type=$('#filterType').value;state.filters=false;render(true);break;
+  case'clearFilters':resetFilters();state.filters=true;render(true);break;
+  case'resetFilters':resetFilters();render(true);break;
+  case'expandAll':expandAll();renderContent();break;
+  case'collapseAll':state.open.clear();renderContent();break;
+ }
+});
+document.addEventListener('input',e=>{if(e.target.id==='registryQuery'){state.listQuery=e.target.value;refreshListEntries()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.demoOpen){state.demoOpen=false;renderStudio()}else if(state.filters){state.filters=false;renderHeader()}else if(!state.closed){state.closed=true;render()}}if(e.key==='Enter'&&e.target.id==='filterQuery'){e.preventDefault();document.querySelector('[data-action="applyFilters"]').click()}});
+demoReset();
+</script>
+</body>
+</html>
