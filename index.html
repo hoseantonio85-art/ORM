@@ -93,6 +93,15 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .event-meta{gap:9px;margin-bottom:3px}.event-meta time{white-space:nowrap}.meta-transition{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.meta-transition>.icon{color:#8e999f}
 .timeline .event{margin-bottom:24px}.timeline .event:last-child{margin-bottom:0}
 .result-line button{white-space:nowrap;padding:6px 0 6px 9px}.result-line{padding:9px 0}
+/* Two-level history accordion: one save, multiple changed objects. */
+.nested-groups{display:flex;flex-direction:column;gap:3px;padding:0 3px 3px}
+.change-group{background:#eef1f3;border-radius:7px;overflow:hidden}
+.change-group-toggle{width:100%;display:flex;align-items:center;text-align:left;gap:10px;padding:10px 11px;min-height:44px;font-size:13px;font-weight:600}
+button.change-group-toggle:hover{background:#e6eaed;color:var(--ink)}.change-group-toggle .badge{margin-left:auto;flex-shrink:0}
+.change-group-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}.group-object{font-weight:400;color:#657079}
+.change-circle{width:24px;height:24px;border-radius:50%;background:#e0e5e9;color:#64727d;display:grid;place-items:center;flex:none}
+.change-circle .icon{width:13px;height:13px}.change-circle.static{background:transparent;color:#9da6ac}
+.nested-content{background:#f8f9fa;padding:0 12px}.nested-content .change{font-size:13px}.group-note{color:#757f86;font-size:12px;padding:10px 0 2px}.initial-value{padding:10px 0}
 </style>
 </head>
 <body>
@@ -216,7 +225,11 @@ const allEvents=[
  E('10.11.2026','09:18',null,'owner','edit','Проверена и заполнена форма оценки','all'),
  E('10.11.2026','09:21','assess','owner','send','Отправлено на автоматическую оценку','all'),
  E('10.11.2026','09:26','assess','owner','edit','Изменён уровень риска','op',{transition:['Низкий','Средний'],transitionKind:'tag'}),
- E('10.11.2026','09:30','assess','owner','edit','Изменены атрибуты риска','op',{changes:[c('Описание риска','Ошибки при автоматизированной проверке данных.','Ошибочная классификация заявки при неполных или противоречивых данных из источников. Возможен повторный запрос документов у клиента.'),c('Потенциальные потери','1 000 000 ₽','3 500 000 ₽'),c('Вероятность','20%','35%'),c('Стратегия реагирования','Принятие','Снижение')]}),
+ E('10.11.2026','09:30','assess','owner','edit','Сохранены изменения','op',{changes:[c('Описание риска','Ошибки при автоматизированной проверке данных.','Ошибочная классификация заявки при неполных или противоречивых данных из источников. Возможен повторный запрос документов у клиента.'),c('Потенциальные потери','1 000 000 ₽','3 500 000 ₽'),c('Вероятность','20%','35%'),c('Стратегия реагирования','Принятие','Снижение')],extraGroups:[
+ {risk:'law',changes:[c('Описание риска','Требуется проверка документации.','Требуется проверка условий обработки персональных данных.')]},
+ {risk:'all',changes:[c('Описание решения','Проверка заявок вручную.','Автоматизированная проверка заявок с контролем качества данных.')]},
+ {risk:'rating',changes:[c('Уровень существенности','Низкий риск','Средний риск','tag')],note:'Автоматически пересчитано при сохранении'}
+ ]}),
  E('10.11.2026','09:34','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Наименование меры',null,'Настроить контроль обязательных полей перед отправкой на проверку'),c('Ответственный',null,'Волков Андрей Игоревич'),c('Плановая дата',null,'30.11.2026')]}),
  E('10.11.2026','09:37','assess','owner','remove','Удалён комментарий','op',{changes:[c('Комментарий','Дополнительная оценка не требуется.',null)]}),
  E('10.11.2026','09:39','assess','owner','add','Добавлен комментарий','op',{comment:'Необходимо подтвердить расчёт потенциальных потерь на основании выборки за последний квартал.'}),
@@ -281,7 +294,7 @@ const priorEvents=[
  E('04.10.2026','10:10','approved','rp','status','Оценка согласована','all',{transition:['approve','approved'],transitionKind:'stage'}),
  E('10.11.2026','09:20','closed','owner','status','Создана новая версия оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка RISK-1242',version:2}})
 ];
-const mediumIds=[1,4,5,6,7,8,9,10,11,14,15,20,22,34,35,37,39,40,46,48];
+const mediumIds=[1,4,5,6,7,8,9,10,11,15,20,22,34,35,37,39,40,46,48];
 const mediumOnly=[
  E('11.11.2026','10:06','assess','editor','remove','Удалён риск','conduct',{comment:'Риск неприменим к уточнённому периметру решения.'}),
  E('11.11.2026','10:08','assess','editor','remove','Удалён риск','cyber',{comment:'По результатам уточнения решения отдельная оценка не требуется.'})
@@ -291,7 +304,7 @@ const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chro
 const sizes={
  small:{events:chronological([...allEvents.filter(e=>[1,4,5,6,7,8,9,14].includes(Number(e.id.slice(1)))),oracleRisk]),caption:'Автоматическая оценка'},
  medium:{events:chronological([...allEvents.filter(e=>mediumIds.includes(Number(e.id.slice(1)))),...mediumOnly,oracleRisk,conductAdded,lawReady,cardReady]),caption:'Дооценка и согласование'},
- large:{events:chronological([...allEvents,oracleRisk,conductAdded,lawReady,cardReady,opReopened,opReadyAgain,cardReadyAgain]),caption:'Полный жизненный цикл'}
+ large:{events:chronological([...allEvents.filter(e=>e.id!=='e14'),oracleRisk,conductAdded,lawReady,cardReady,opReopened,opReadyAgain,cardReadyAgain]),caption:'Полный жизненный цикл'}
 };
 const records={
  medium:{id:'CRA-1000',priorId:'CRA-0915',title:'Страхование приемки квартиры для ипотечных клиентов',dept:'Розничный бизнес',type:'Страховка',defaultSize:'medium',decision:'195/1',role:'Задача',losses:[1000000,1000000,null,null]},
@@ -321,6 +334,25 @@ function adaptEvent(e){
  return out;
 }
 function currentEvents(){return (state.version===1?priorEvents:sizes[state.size].events).map(adaptEvent)}
+function changeGroups(e){
+ const action=e.type;
+ if(!['edit','rating','riskStatus','add','remove'].includes(action))return [];
+ if(['add','remove'].includes(action))return [{risk:e.risk,action,object:e.object||null,changes:[]}];
+ const changes=[...(e.changes||[])];
+ const label=action==='rating'?'Уровень существенности':action==='riskStatus'?'Статус риска':'Уровень риска';
+ let initial=null;
+ if(e.transition&&e.transitionKind!=='stage'){
+  const [before,after]=e.transition;
+  if(hasValue(before)&&hasValue(after)&&before!==after)changes.push(c(label,before,after,e.transitionKind||'text'));
+  else if(hasValue(after))initial=after;
+ }
+ const groups=changes.length||initial?[{risk:e.risk,action:'edit',changes,initial,object:e.object||null}]:[];
+ for(const g of e.extraGroups||[]){
+  const valid=(g.changes||[]).filter(x=>hasValue(x.before)&&hasValue(x.after)&&x.before!==x.after);
+  if(valid.length)groups.push({...g,action:'edit',changes:valid});
+ }
+ return groups;
+}
 const registryOrder=['medium','large','small','extra'];
 function appBadge(label,color){return '<span class="app-badge '+esc(color)+'">'+esc(label)+'</span>'}
 function appStage(stage){return appBadge(stages[stage],stageColors[stage])}
@@ -384,10 +416,11 @@ function matches(e){
  if(state.quick==='status'&&!['create','status','riskStatus'].includes(e.type))return false;
  if(state.quick==='system'&&actor.source!=='system')return false;
  if(state.source!=='all'&&actor.source!==state.source)return false;
- if(state.risk!=='all'&&e.risk!==(state.risk==='card'?'all':state.risk))return false;
+ const groups=changeGroups(e);
+ if(state.risk!=='all'&&e.risk!==(state.risk==='card'?'all':state.risk)&&!groups.some(g=>g.risk===(state.risk==='card'?'all':state.risk)))return false;
  if(state.type!=='all'&&e.type!==state.type)return false;
  if(state.query.trim()){
-  const hay=[e.title,e.day,e.time,actor.name,actor.role,actor.dept,risks[e.risk],stages[e.stage],e.object,e.comment,e.outcome,e.link?.label,...(e.transition||[]),...(e.changes||[]).flatMap(c=>[c.label,c.before,c.after])].join(' ').toLowerCase();
+  const hay=[e.title,e.day,e.time,actor.name,actor.role,actor.dept,risks[e.risk],stages[e.stage],e.object,e.comment,e.outcome,e.link?.label,...(e.transition||[]),...groups.flatMap(g=>[risks[g.risk],g.note,g.object,g.initial,...g.changes.flatMap(c=>[c.label,c.before,c.after])])].join(' ').toLowerCase();
   if(!hay.includes(state.query.toLowerCase().trim()))return false;
  }
  return true;
@@ -410,14 +443,29 @@ function transition(e){
  return '<div class="transition">'+transitionTags(e)+'</div>';
 }
 const chevron=(open)=>ic('chevron','chev '+(open?'up':''));
+function groupKey(e,i){return 'group-'+e.id+'-'+i}
+function groupExpandable(g){return !!(g.changes.length||g.initial)}
+function changeGroup(e,g,i){
+ const key=groupKey(e,i),open=state.open.has(key),expandable=groupExpandable(g);
+ const groupTitle=esc(risks[g.risk])+(g.object?'<span class="group-object"> · '+esc(g.object)+'</span>':'');
+ const tag=g.initial?badge('Установлено','neutral'):badge(typeLabels[g.action],{edit:'blue',add:'green',remove:'red'}[g.action]);
+ const leading=expandable?'<span class="change-circle">'+chevron(open)+'</span>':'<span class="change-circle static">'+ic(g.action==='remove'?'trash':'plus','s')+'</span>';
+ const head=leading+'<span class="change-group-name">'+groupTitle+'</span>'+tag;
+ let content='';
+ if(expandable&&open){
+  content='<div class="detail-content nested-content">'+(g.note?'<div class="group-note">'+esc(g.note)+'</div>':'')+(g.initial?'<div class="initial-value">'+riskTag(g.initial)+'</div>':'')+(g.changes.length?'<div class="changes-head"><span>Атрибут</span><span>Было</span><span></span><span>Стало</span></div>'+g.changes.map(x=>'<div class="change"><span>'+esc(x.label)+'</span><span class="old">'+value(x.before,x.kind)+'</span>'+ic('arrow','s arrow')+'<span class="new">'+value(x.after,x.kind)+'</span></div>').join(''):'')+'</div>';
+ }
+ return '<div class="change-group">'+(expandable?'<button type="button" class="change-group-toggle" data-toggle="'+key+'" aria-expanded="'+open+'">'+head+'</button>':'<div class="change-group-toggle static">'+head+'</div>')+content+'</div>';
+}
 function detailBox(e,kind){
- const key=kind+'-'+e.id, open=state.open.has(key), isComment=kind==='comment',label=isComment?'Комментарий':'Внесённые изменения';
+ const key=kind+'-'+e.id,open=state.open.has(key),isComment=kind==='comment',label=isComment?'Комментарий':'Внесённые изменения';
+ const groups=isComment?[]:changeGroups(e);
  let content='';
  if(open){
   if(isComment)content='<div class="detail-content"><div class="comment">'+esc(e.comment)+'</div></div>';
-  else content='<div class="detail-content"><div class="changes-head"><span>Атрибут</span><span>Было</span><span></span><span>Стало</span></div>'+e.changes.map(x=>'<div class="change"><span>'+esc(x.label)+'</span><span class="old">'+value(x.before,x.kind)+'</span>'+ic('arrow','s arrow')+'<span class="new">'+value(x.after,x.kind)+'</span></div>').join('')+'</div>';
+  else content='<div class="nested-groups">'+groups.map((g,i)=>changeGroup(e,g,i)).join('')+'</div>';
  }
- return '<div class="detail-box"><button type="button" class="detail-toggle" data-toggle="'+key+'" aria-expanded="'+open+'"><span>'+label+(!isComment?'<span class="num">'+e.changes.length+'</span>':'')+'</span>'+(isComment&&!open?'<span class="preview">'+esc(e.comment)+'</span>':'')+chevron(open)+'</button>'+content+'</div>';
+ return '<div class="detail-box"><button type="button" class="detail-toggle" data-toggle="'+key+'" aria-expanded="'+open+'"><span>'+label+(!isComment?'<span class="num">'+groups.length+'</span>':'')+'</span>'+(isComment&&!open?'<span class="preview">'+esc(e.comment)+'</span>':'')+chevron(open)+'</button>'+content+'</div>';
 }
 function objectInfo(e){
  if(e.link){
@@ -426,7 +474,8 @@ function objectInfo(e){
  return e.object?'<div class="object">'+ic(e.type==='file'||e.type==='failure'||e.type==='process'?'file':'tag','s')+'<span>'+esc(e.object)+'</span></div>':'';
 }
 function eventExtra(e){
- return (e.risk!=='all'?'<div class="subject">'+esc(risks[e.risk])+'</div>':'')+transition(e)+objectInfo(e)+(e.changes?.length?detailBox(e,'changes'):'')+(e.comment?detailBox(e,'comment'):'');
+ const groups=changeGroups(e);
+ return (groups.length?detailBox(e,'changes'):(e.risk!=='all'?'<div class="subject">'+esc(risks[e.risk])+'</div>':'')+transition(e)+objectInfo(e))+(e.comment?detailBox(e,'comment'):'');
 }
 function actionTag(e){if(e.outcome)return badge(e.outcome,e.outcome==='Отклонено'?'red':'green');if(['add','remove','edit','send','receive'].includes(e.type))return badge(typeLabels[e.type],{add:'green',remove:'red',edit:'blue',send:'blue',receive:'green'}[e.type]);return ''}
 function marker(e){
@@ -460,7 +509,10 @@ function opt(value,label,selected){return '<option value="'+esc(value)+'"'+(sele
 function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Например, мера или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
 function detailKeys(){
  if(state.tab==='versions')return ['version-1','version-2'];
- return filteredEvents().flatMap(e=>[...(e.changes?.length?['changes-'+e.id]:[]),...(e.comment?['comment-'+e.id]:[])]);
+ return filteredEvents().flatMap(e=>{
+  const groups=changeGroups(e);
+  return [...(groups.length?['changes-'+e.id]:[]),...groups.flatMap((g,i)=>groupExpandable(g)?[groupKey(e,i)]:[]),...(e.comment?['comment-'+e.id]:[])];
+ });
 }
 function allExpanded(keys=detailKeys()){return keys.length>0&&keys.every(k=>state.open.has(k))}
 function renderHeader(){
