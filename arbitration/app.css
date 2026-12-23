@@ -30,7 +30,7 @@ svg.ico{display:inline-block;width:20px;height:20px;flex-shrink:0;vertical-align
 .ib{width:32px;height:32px;border-radius:10px}
 .ib:hover,.back:hover,.round:is(button):hover,.tool:hover{background:#dce1e7}
 .btn{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:white;color:#606b78;font-size:14px;line-height:18px;font-weight:600;white-space:nowrap}
-.btn:hover:not(:disabled),.chip:not(:disabled):hover,.option:hover{background:#f2f5f6}
+.btn:hover:not(:disabled,.green,.gradient),.chip:not(:disabled):hover,.option:hover{background:#f2f5f6}
 .btn.square{width:40px;flex:none;padding:0}
 .btn.green,.btn.gradient{color:white;border-color:#1abe90;background:var(--green)}
 .btn.green:hover:not(:disabled),.rail-plus:hover,.btn.gradient:hover{filter:brightness(.95)}
@@ -302,7 +302,8 @@ dialog .modalBody>p+p{margin-top:10px}
 dialog .modalBody>.link{margin:16px 0 0}
 dialog footer{padding:0 24px 24px}
 dialog footer .btn{font-size:14px;height:40px}
-#guardComment{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(500px,calc(100vw - 72px));height:100dvh;max-height:100dvh;max-width:100%;border-radius:24px 0 0 24px;overflow:visible;animation:open .18s ease-out}
+#guardComment{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(480px,calc(100vw - 72px));height:100dvh;max-height:100dvh;max-width:100%;border-radius:24px 0 0 24px;overflow:visible;animation:open .18s ease-out}
+.locked #toast{bottom:94px}
 #guardComment::backdrop{background:#15171c30}
 #guardComment .dTitle{border-bottom:1px solid var(--line);padding-bottom:22px}
 #guardComment h1{font-size:24px;line-height:30px}
