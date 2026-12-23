@@ -106,6 +106,7 @@ button.change-group-toggle:hover{background:#e6eaed;color:var(--ink)}.change-gro
 .active-query{display:flex;align-items:center;gap:8px;align-self:flex-start;background:#edf2f2;border-radius:20px;padding:4px 7px 4px 10px;margin:9px 0 0;width:fit-content;max-width:100%;font-size:12px;color:#59656b}
 .active-query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.active-query button{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#6b757d}.active-query button:hover{background:#dce4e4}
 .request-ref button{font-weight:550}.detail-toggle>span:first-child{flex-shrink:0}.detail-toggle .preview{min-width:0}
+.object-change span{font-weight:550;color:#39454e}
 </style>
 </head>
 <body>
@@ -239,11 +240,14 @@ const opEdit1=E('10.11.2026','11:10','assess','owner','edit','Изменён р�
  c('Потенциальные потери','500 000 ₽','1 000 000 ₽'),
  c('Вероятность','20%','35%')
 ]});
-const measureAdded=E('10.11.2026','11:24','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных'});
+const measureAdded=E('11.11.2026','10:24','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных'});
 const opEdit2=E('11.11.2026','10:12','assess','owner','edit','Изменён риск','op',{object:'Нарушение сроков обработки',changes:[
  c('Вероятность','15%','25%'),
  c('Стратегия реагирования','Принятие','Снижение')
 ]});
+// Independent object-level operations inside one already existing group.
+const opRiskAdded=E('11.11.2026','10:18','assess','owner','add','Добавлен риск','op',{object:'Дублирование заявок при повторной отправке'});
+const opRiskRemoved=E('11.11.2026','10:22','assess','owner','remove','Удалён риск','op',{object:'Нарушение сроков обработки'});
 const legalRiskEdit=E('11.11.2026','14:36','assess','owner','edit','Изменён риск','law',{object:'Нарушение требований к обработке персональных данных',changes:[
  c('Описание риска','Требуется проверка документации.','Необходимо проверить состав передаваемых персональных данных и основания их обработки.')
 ]});
@@ -299,7 +303,7 @@ const priorEvents=[
 const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
 const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))||Number(a.id.slice(1))-Number(b.id.slice(1)));
 const shortEvents=[createAssessment,repExcluded,cardEdited,cyberEdited,outsourceExcluded,conductExcluded,legalSent,opEdit1,measureAdded];
-const coreEvents=[...shortEvents,opEdit2,legalRiskEdit,opEdit3,ratingRecalculated,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
+const coreEvents=[...shortEvents,opEdit2,opRiskAdded,opRiskRemoved,legalRiskEdit,opEdit3,ratingRecalculated,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
 const sizes={
  small:{events:chronological(shortEvents),caption:'Создание и первые изменения'},
  medium:{events:chronological([...coreEvents,approvedByPartner,awaitingDecision]),caption:'Изменения и запросы'},
@@ -472,7 +476,7 @@ function objectInfo(e){
  if(e.link){
   return '<div class="object">'+ic('layers','s')+'<button data-version="'+e.link.version+'">'+esc(e.link.label)+' '+ic('external','s')+'</button></div>';
  }
- return e.object?'<div class="object">'+ic(e.type==='file'||e.type==='failure'||e.type==='process'?'file':'tag','s')+'<span>'+esc(e.object)+'</span></div>':'';
+ return e.object?'<div class="object '+(['add','remove'].includes(e.type)?'object-change':'')+'">'+ic(e.type==='file'||e.type==='failure'||e.type==='process'?'file':'tag','s')+'<span>'+esc(e.object)+'</span></div>':'';
 }
 function eventExtra(e){
  const groups=changeGroups(e);
