@@ -102,6 +102,10 @@ button.change-group-toggle:hover{background:#e6eaed;color:var(--ink)}.change-gro
 .change-circle{width:24px;height:24px;border-radius:50%;background:#e0e5e9;color:#64727d;display:grid;place-items:center;flex:none}
 .change-circle .icon{width:13px;height:13px}.change-circle.static{background:transparent;color:#9da6ac}
 .nested-content{background:#f8f9fa;padding:0 12px}.nested-content .change{font-size:13px}.group-note{color:#757f86;font-size:12px;padding:10px 0 2px}.initial-value{padding:10px 0}
+/* A short collapsed summary makes long audit histories scannable. */
+.active-query{display:flex;align-items:center;gap:8px;align-self:flex-start;background:#edf2f2;border-radius:20px;padding:4px 7px 4px 10px;margin:9px 0 0;width:fit-content;max-width:100%;font-size:12px;color:#59656b}
+.active-query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.active-query button{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#6b757d}.active-query button:hover{background:#dce4e4}
+.request-ref button{font-weight:550}.detail-toggle>span:first-child{flex-shrink:0}.detail-toggle .preview{min-width:0}
 </style>
 </head>
 <body>
@@ -202,12 +206,12 @@ const actors={
  rp:{name:'Петрова Анна Павловна',role:'Риск-партнёр',source:'user',dept:'УОР'},
  cp:{name:'Морозов Алексей Иванович',role:'Риск-партнёр по риску поведения',source:'user',dept:'CPO'}
 };
-const risks={all:'Карточка оценки',op:'Операционные риски',rep:'Репутационные риски',conduct:'Риск поведения',law:'Правовые и регуляторные риски',cyber:'Риски кибербезопасности',rating:'Риск существенности'};
+const risks={all:'Карточка оценки',op:'Операционные риски',rep:'Репутационные риски',conduct:'Риск поведения',outsource:'Риск аутсорсинга',law:'Правовые и регуляторные риски',cyber:'Риски кибербезопасности',rating:'Риск существенности'};
 const stages={assess:'Оценка',ready:'Готово',approve:'На согласовании',decision:'Ожидает решения',approved:'Согласовано',closed:'Закрыто'};
 const stageColors={assess:'yellow',ready:'green',approve:'blue',decision:'blue',approved:'green',closed:'grey'};
-const riskColors={'Низкий риск':'grey','Средний риск':'yellow','Высокий риск':'red','Очень высокий риск':'red','Низкий':'grey','Средний':'yellow','Высокий':'red','Очень высокий':'red','Оценка':'yellow','Готово':'green','Исполнение':'blue','Отправлено':'blue','Согласовано':'green','Отклонено':'red','В работе':'blue'};
-const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',rating:'Изменение существенности',version:'Версия'};
-const typeVisual={create:['plus','green'],add:['plus','green'],edit:['pen',''],remove:['trash','red'],send:['send','blue'],receive:['check','green'],status:['tag','blue'],file:['file',''],process:['sparkles','purple'],failure:['alert','red'],approval:['check','green'],riskStatus:['tag','blue'],rating:['sparkles','purple'],version:['layers','']};
+const riskColors={'Низкий риск':'grey','Средний риск':'yellow','Высокий риск':'red','Очень высокий риск':'red','Низкий':'grey','Средний':'yellow','Высокий':'red','Очень высокий':'red','Оценка':'yellow','Готово':'green','Исполнение':'blue','Отправлено':'blue','Согласовано':'green','Отклонено':'red','Исключено':'red','В работе':'blue'};
+const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',exclude:'Исключение группы',restore:'Восстановление группы',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',rating:'Изменение существенности',version:'Версия'};
+const typeVisual={create:['plus','green'],add:['plus','green'],edit:['pen',''],remove:['trash','red'],exclude:['trash','red'],restore:['plus','green'],send:['send','blue'],receive:['check','green'],status:['tag','blue'],file:['file',''],process:['sparkles','purple'],failure:['alert','red'],approval:['check','green'],riskStatus:['tag','blue'],rating:['sparkles','purple'],version:['layers','']};
 const badge=(label,color='grey',cl='')=>'<span class="badge b-'+color+' '+cl+'">'+esc(label)+'</span>';
 const stageTag=(s,cl='')=>badge(stages[s]||s,stageColors[s]||'grey',cl);
 const riskTag=v=>badge(v,riskColors[v]||'grey');
@@ -215,96 +219,91 @@ const value=(v,kind)=>v==null||v===''?'—':kind==='tag'?riskTag(v):kind==='stag
 const c=(label,before,after,kind='text')=>({label,before,after,kind});
 let sequence=0;
 function E(day,time,stage,actor,type,title,risk='all',extra={}){return {id:'e'+(++sequence),day,time,stage,actor,type,title,risk,...extra};}
-const allEvents=[
- E('10.11.2026','09:20','assess','owner','create','Создана и сохранена оценка','all',{link:{label:'Создана на основе RISK-1215',version:1}}),
- E('10.11.2026','09:05',null,'owner','file','Загружен файл','all',{object:'Описание решения.docx'}),
- E('10.11.2026','09:06',null,'oracle','failure','Файл не обработан','all',{object:'Описание решения.docx',comment:'Не удалось распознать таблицу в документе. Загрузите файл в поддерживаемом формате.'}),
- E('10.11.2026','09:12',null,'owner','file','Загружен файл','all',{object:'Описание решения v2.docx'}),
- E('10.11.2026','09:14',null,'oracle','process','Файл обработан, форма заполнена автоматически','all',{object:'Описание решения v2.docx'}),
- E('10.11.2026','09:25','assess','sys','rating','Установлен уровень существенности','rating',{transition:[null,'Низкий риск'],transitionKind:'tag'}),
- E('10.11.2026','09:18',null,'owner','edit','Проверена и заполнена форма оценки','all'),
- E('10.11.2026','09:21','assess','owner','send','Отправлено на автоматическую оценку','all'),
- E('10.11.2026','09:26','assess','owner','edit','Изменён уровень риска','op',{transition:['Низкий','Средний'],transitionKind:'tag'}),
- E('10.11.2026','09:30','assess','owner','edit','Сохранены изменения','op',{changes:[c('Описание риска','Ошибки при автоматизированной проверке данных.','Ошибочная классификация заявки при неполных или противоречивых данных из источников. Возможен повторный запрос документов у клиента.'),c('Потенциальные потери','1 000 000 ₽','3 500 000 ₽'),c('Вероятность','20%','35%'),c('Стратегия реагирования','Принятие','Снижение')],extraGroups:[
- {risk:'law',changes:[c('Описание риска','Требуется проверка документации.','Требуется проверка условий обработки персональных данных.')]},
- {risk:'all',changes:[c('Описание решения','Проверка заявок вручную.','Автоматизированная проверка заявок с контролем качества данных.')]},
- {risk:'rating',changes:[c('Уровень существенности','Низкий риск','Средний риск','tag')],note:'Автоматически пересчитано при сохранении'}
- ]}),
- E('10.11.2026','09:34','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Наименование меры',null,'Настроить контроль обязательных полей перед отправкой на проверку'),c('Ответственный',null,'Волков Андрей Игоревич'),c('Плановая дата',null,'30.11.2026')]}),
- E('10.11.2026','09:37','assess','owner','remove','Удалён комментарий','op',{changes:[c('Комментарий','Дополнительная оценка не требуется.',null)]}),
- E('10.11.2026','09:39','assess','owner','add','Добавлен комментарий','op',{comment:'Необходимо подтвердить расчёт потенциальных потерь на основании выборки за последний квартал.'}),
- E('10.11.2026','09:40','assess','sys','rating','Изменён риск существенности','rating',{transition:['Низкий риск','Средний риск'],transitionKind:'tag'}),
- E('10.11.2026','09:45','assess','owner','add','Добавлен риск','rep',{changes:[c('Описание',null,'Возможное снижение удовлетворённости клиентов из-за ошибок в решении'),c('Уровень риска',null,'Низкий','tag')]}),
- E('10.11.2026','09:52','assess','owner','send','Отправлен запрос в ДМиК','rep',{object:'Запрос DMK-2451'}),
- E('10.11.2026','10:15','assess','dm','edit','Уточнена оценка репутационного риска','rep',{changes:[c('Описание','Снижение удовлетворённости клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
- E('10.11.2026','10:16','assess','dm','remove','Удалён атрибут риска','rep',{changes:[c('Дополнительный источник','Черновая оценка от 09.11.2026',null)]}),
- E('10.11.2026','10:18','assess','dms','receive','Получена оценка от ДМиК','rep',{comment:'Заключение ДМиК получено. Рекомендации добавлены в карточку оценки.'}),
- E('10.11.2026','10:24','assess','owner','file','Загружен документ об оценке','law',{object:'Заключение по персональным данным.pdf'}),
- E('10.11.2026','10:25','assess','oracle','process','Файл обработан','law',{object:'Заключение по персональным данным.pdf',transition:['Файл успешно загружен','Файл обработан']}),
- E('10.11.2026','10:28','assess','owner','send','Отправлен запрос в ПД (АС ПО)','law',{object:'АС ПО · Заявка PD-3624'}),
- E('10.11.2026','10:29','assess','pd','receive','Получен статус заявки из АС ПО','law',{transition:['Отправлено','Исполнение'],transitionKind:'tag'}),
- E('10.11.2026','10:34','assess','owner','edit','Изменена оценка риска поведения','conduct',{transition:['Средний','Высокий'],transitionKind:'tag',changes:[c('Описание','Несвоевременное информирование клиента.','Недостаточная прозрачность условий при автоматическом принятии решения.'),c('Ответы чек-листа','2 признака риска','4 признака риска')]}),
- E('10.11.2026','10:36','assess','owner','add','Добавлена мера','conduct',{object:'MSR-1043 · Уточнение информации для клиента'}),
- E('10.11.2026','10:40','assess','owner','remove','Удалена мера','conduct',{object:'MSR-1021 · Ручная сверка',changes:[c('Причина удаления','Мера дублирует контроль обязательных полей',null)]}),
- E('10.11.2026','10:42','assess','owner','edit','Изменён признак персональных данных','cyber',{changes:[c('Обработка ПДн','Нет','Да'),c('Описание риска','Внутреннее использование данных.','Персональные данные передаются в сервис проверки заявок. Требуется контроль состава передаваемых данных.')]}),
- E('10.11.2026','10:45','assess','owner','add','Добавлена мера','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
- E('10.11.2026','10:50','assess','owner','remove','Удалён файл','cyber',{object:'Черновик заключения КБ.pdf'}),
- E('10.11.2026','10:53','assess','owner','send','Отправлен запрос на согласование КБ','cyber',{object:'DPO-1087 · Запрос в ДКБ'}),
- E('11.11.2026','09:12','assess','cyber','edit','Изменён уровень риска','cyber',{transition:['Низкий','Средний'],transitionKind:'tag',changes:[c('Рекомендации','—','Ограничить состав передаваемых персональных данных и обеспечить журналирование доступа.')]}),
- E('11.11.2026','09:16','assess','cyber','approval','Получено заключение аналитика КБ','cyber',{comment:'Согласовано при условии выполнения меры по маскированию чувствительных атрибутов.'}),
- E('11.11.2026','09:17','assess','sys','riskStatus','Завершена оценка риска','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('11.11.2026','09:43','assess','pd','receive','Получено заключение ПД из АС ПО','law',{object:'Заключение PD-3624.pdf'}),
- E('11.11.2026','10:05','assess','editor','remove','Удалён риск','rep',{changes:[c('Репутационный риск','Возможное снижение удовлетворённости клиентов',null)],comment:'После уточнения границ решения риск признан неприменимым.'}),
- E('11.11.2026','10:10','assess','editor','edit','Изменены данные карточки','all',{changes:[c('Подразделение','Розничный бизнес / Управление клиентских решений','Розничный бизнес / Управление цифровых каналов'),c('Риск аутсорсинга','Да','Нет')]}),
- E('11.11.2026','10:22','assess','editor','riskStatus','Подтверждена оценка риска','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('11.11.2026','10:23','assess','editor','riskStatus','Подтверждена оценка риска','conduct',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('11.11.2026','10:25','assess','sys','rating','Изменён риск существенности','rating',{transition:['Средний риск','Высокий риск'],transitionKind:'tag'}),
- E('11.11.2026','10:32','approve','owner','status','Направлено на согласование','all',{transition:['ready','approve'],transitionKind:'stage',comment:'Оценка завершена. Все выявленные риски и предложенные меры доступны для согласования.'}),
- E('11.11.2026','13:07','approve','rp','approval','Оценка отклонена риск-партнёром','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь и подтвердить эффективность предложенной меры.'}),
- E('11.11.2026','13:08','assess','sys','status','Возвращено на доработку','all',{transition:['approve','assess'],transitionKind:'stage'}),
- E('12.11.2026','09:16','assess','owner','edit','Уточнён расчёт потерь','op',{changes:[c('Потенциальные потери','3 500 000 ₽','2 800 000 ₽'),c('Обоснование расчёта','Предварительный расчёт','Уточнённая оценка на основании фактической выборки за квартал')] }),
- E('12.11.2026','09:23','assess','owner','edit','Изменена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
- E('12.11.2026','09:30','approve','owner','status','Повторно направлено на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
- E('12.11.2026','11:04','approve','rp','approval','Согласовано риск-партнёром','op',{outcome:'Согласовано',comment:'Уточнённый расчёт принят. Меры достаточны для снижения риска.'}),
- E('12.11.2026','11:18','approve','cp','approval','Согласован риск поведения','conduct',{outcome:'Согласовано',comment:'Рекомендация по информированию клиентов включена в план мероприятий.'}),
- E('12.11.2026','11:20','decision','sys','status','Оценка ожидает решения','all',{transition:['approve','decision'],transitionKind:'stage'}),
- E('12.11.2026','11:42','decision','owner','file','Загружен документ с решением','all',{object:'Решение об оценке рисков.pdf',changes:[c('Номер решения',null,'SW-122212'),c('Начало действия',null,'12.11.2026'),c('Окончание действия',null,'12.11.2027')]}),
- E('12.11.2026','11:44','approved','sys','status','Оценка согласована','all',{transition:['decision','approved'],transitionKind:'stage'}),
- E('20.11.2026','16:01','approved','owner','add','Добавлен комментарий','all',{comment:'Решение заменяется обновлённой оценкой после изменения границ автоматизации.'}),
+// Each entry is one real business action. The creation workflow itself is not an audit trail.
+const createAssessment=E('10.11.2026','09:20','assess','owner','create','Создана оценка','all',{link:{label:'Создана на основе',version:1}});
+const repExcluded=E('10.11.2026','09:32','assess','owner','exclude','Исключена группа рисков из оценки','rep');
+const cardEdited=E('10.11.2026','09:38','assess','owner','edit','Изменена карточка оценки','all',{changes:[
+ c('Этап жизненного цикла','Проектирование','Внедрение'),
+ c('Описание решения','Предварительное описание процесса.','Обновлено описание процесса и уточнены границы оценки.'),
+ c('Подразделение','Управление клиентских решений','Управление цифровых каналов')
+]});
+const cyberEdited=E('10.11.2026','10:02','assess','cyber','edit','Изменён риск','cyber',{object:'Несанкционированный доступ к данным',changes:[
+ c('Описание риска','Доступ к внутренним данным.','Доступ к персональным данным при обмене между сервисами.'),
+ c('Уровень риска','Низкий','Средний','tag')
+]});
+const outsourceExcluded=E('10.11.2026','10:15','assess','owner','exclude','Исключена группа рисков из оценки','outsource');
+const conductExcluded=E('10.11.2026','10:21','assess','owner','exclude','Исключена группа рисков из оценки','conduct',{comment:'Риск поведения неприменим к данному решению.'});
+const legalSent=E('10.11.2026','10:33','assess','owner','send','Отправлен запрос в ПД (АС ПО)','law',{request:'PD-3624',object:'Запрос PD-3624'});
+const opEdit1=E('10.11.2026','11:10','assess','owner','edit','Изменён риск','op',{object:'Ошибки классификации заявок',changes:[
+ c('Описание риска','Ошибки автоматизированной обработки.','Ошибочная классификация заявки при неполных или противоречивых данных.'),
+ c('Потенциальные потери','500 000 ₽','1 000 000 ₽'),
+ c('Вероятность','20%','35%')
+]});
+const measureAdded=E('10.11.2026','11:24','assess','owner','add','Добавлена мера','op',{object:'MSR-1042 · Контроль полноты данных'});
+const opEdit2=E('11.11.2026','10:12','assess','owner','edit','Изменён риск','op',{object:'Нарушение сроков обработки',changes:[
+ c('Вероятность','15%','25%'),
+ c('Стратегия реагирования','Принятие','Снижение')
+]});
+const legalRiskEdit=E('11.11.2026','14:36','assess','owner','edit','Изменён риск','law',{object:'Нарушение требований к обработке персональных данных',changes:[
+ c('Описание риска','Требуется проверка документации.','Необходимо проверить состав передаваемых персональных данных и основания их обработки.')
+]});
+const opEdit3=E('12.11.2026','09:40','assess','owner','edit','Изменён риск','op',{object:'Ошибки при передаче данных',changes:[
+ c('Уровень риска','Средний','Высокий','tag'),
+ c('Описание риска','Ошибки передачи данных.','Потеря или искажение данных при обмене между системами.')
+]});
+const ratingRecalculated=E('12.11.2026','09:41','assess','sys','rating','Изменён риск существенности','rating',{transition:['Средний риск','Высокий риск'],transitionKind:'tag'});
+const legalReceived=E('13.11.2026','10:24','assess','pd','receive','Получен ответ на запрос из АС ПО','law',{request:'PD-3624',object:'Запрос PD-3624',comment:'Получено заключение по персональным данным. Рекомендации доступны для оценки правового и регуляторного риска.'});
+const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','Завершена оценка группы рисков','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','Завершена оценка группы рисков','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const opReady=E('13.11.2026','11:40','assess','owner','riskStatus','Завершена оценка группы рисков','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const cardReady=E('13.11.2026','11:41','ready','sys','status','Все актуальные группы рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'});
+const approvalSent=E('13.11.2026','12:00','approve','owner','status','Направлено на согласование','all',{transition:['ready','approve'],transitionKind:'stage'});
+const approvedByPartner=E('14.11.2026','11:04','approve','rp','approval','Согласовано риск-партнёром','op',{outcome:'Согласовано',comment:'Расчёт и предложенные меры приняты.'});
+const awaitingDecision=E('14.11.2026','11:20','decision','sys','status','Оценка ожидает решения','all',{transition:['approve','decision'],transitionKind:'stage'});
+
+// Longer scenario shows the same risk group restored and edited on later dates.
+const fullOnly=[
+ E('11.11.2026','09:00','assess','owner','restore','Восстановлена группа рисков в оценке','rep',{comment:'После уточнения границ решения требуется оценка репутационных рисков.'}),
+ E('11.11.2026','09:15','assess','owner','edit','Изменён риск','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Описание риска','Отдельные жалобы клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
+ E('11.11.2026','09:30','assess','owner','send','Отправлен запрос в ДМиК','rep',{request:'DMK-2451',object:'Запрос DMK-2451'}),
+ E('11.11.2026','15:02','assess','owner','edit','Изменён риск','cyber',{object:'Утечка персональных данных',changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
+ E('11.11.2026','15:10','assess','owner','add','Добавлена мера','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
+ E('12.11.2026','10:04','assess','owner','edit','Изменена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
+ E('12.11.2026','14:22','assess','dms','receive','Получен ответ на запрос из ДМиК','rep',{request:'DMK-2451',object:'Запрос DMK-2451',comment:'Получено заключение ДМиК.'}),
+ E('12.11.2026','14:40','assess','dm','edit','Изменён риск','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Уровень риска','Средний','Низкий','tag')]}),
+ E('12.11.2026','15:10','assess','owner','riskStatus','Завершена оценка группы рисков','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('13.11.2026','09:05','assess','owner','remove','Удалена мера','op',{object:'MSR-1021 · Ручная сверка',comment:'Мера дублирует автоматизированный контроль.'}),
+ E('14.11.2026','13:07','approve','rp','approval','Оценка отклонена риск-партнёром','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь по операционному риску.'}),
+ E('14.11.2026','13:08','assess','sys','status','Возвращено на доработку','all',{transition:['approve','assess'],transitionKind:'stage'}),
+ E('14.11.2026','13:09','assess','sys','riskStatus','Группа рисков возвращена на доработку','op',{transition:['Готово','Оценка'],transitionKind:'tag'}),
+ E('15.11.2026','09:16','assess','owner','edit','Изменён риск','op',{object:'Ошибки классификации заявок',changes:[c('Потенциальные потери','1 000 000 ₽','800 000 ₽'),c('Вероятность','35%','28%')]}),
+ E('15.11.2026','09:23','assess','owner','edit','Изменена мера','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','25.11.2026','22.11.2026')]}),
+ E('15.11.2026','09:27','assess','owner','riskStatus','Повторно завершена оценка группы рисков','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('15.11.2026','09:28','ready','sys','status','Все актуальные группы рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'}),
+ E('15.11.2026','09:30','approve','owner','status','Повторно направлено на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
+ E('15.11.2026','11:04','approve','rp','approval','Согласовано риск-партнёром','op',{outcome:'Согласовано',comment:'Уточнённый расчёт принят.'}),
+ E('15.11.2026','11:20','decision','sys','status','Оценка ожидает решения','all',{transition:['approve','decision'],transitionKind:'stage'}),
+ E('15.11.2026','11:42','decision','owner','file','Загружен документ с решением','all',{object:'Решение об оценке рисков.pdf'}),
+ E('15.11.2026','11:44','approved','sys','status','Оценка согласована','all',{transition:['decision','approved'],transitionKind:'stage'}),
+ E('20.11.2026','16:01','approved','owner','add','Добавлен комментарий','all',{comment:'Решение заменяется обновлённой оценкой.'}),
  E('20.11.2026','16:03','closed','owner','status','Решение закрыто','all',{transition:['approved','closed'],transitionKind:'stage',comment:'Оценка закрыта в связи с изменением границ решения.'})
 ];
-// Explicit audit entries keep the card and risk lifecycles independent.
-const oracleRisk=E('10.11.2026','09:24','assess','oracle','receive','Получены результаты автоматической оценки','op',{comment:'Оракул выполнил первичную оценку операционных рисков по загруженному документу. Риски остаются в статусе «Оценка» до подтверждения сотрудником. Другие выявленные виды рисков оцениваются отдельно.'});
-const conductAdded=E('10.11.2026','09:28','assess','owner','add','Добавлен риск','conduct',{object:'Заполнен чек-лист по риску поведения'});
-const lawReady=E('11.11.2026','09:44','assess','owner','riskStatus','Подтверждена оценка риска','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
-const cardReady=E('11.11.2026','10:26','ready','sys','status','Все актуальные виды рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'});
-const opReopened=E('11.11.2026','13:09','assess','sys','riskStatus','Операционный риск возвращён на доработку','op',{transition:['Готово','Оценка'],transitionKind:'tag'});
-const opReadyAgain=E('12.11.2026','09:27','assess','owner','riskStatus','Повторно подтверждена оценка риска','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
-const cardReadyAgain=E('12.11.2026','09:28','ready','sys','status','Все актуальные виды рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'});
 const priorEvents=[
- E('03.10.2026','12:00',null,'owner','file','Загружен файл','all',{object:'Описание решения.docx'}),
- E('03.10.2026','12:03',null,'oracle','process','Файл обработан, форма заполнена автоматически'),
- E('03.10.2026','12:05',null,'owner','edit','Проверена и заполнена форма оценки'),
- E('03.10.2026','12:06','assess','owner','create','Создана и сохранена оценка'),
- E('03.10.2026','12:07','assess','owner','send','Отправлено на автоматическую оценку'),
- E('03.10.2026','12:10','assess','oracle','receive','Получены результаты автоматической оценки','op'),
- E('03.10.2026','12:12','assess','owner','riskStatus','Подтверждена оценка риска','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('03.10.2026','12:13','ready','sys','status','Все актуальные виды рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'}),
+ E('03.10.2026','12:06','assess','owner','create','Создана оценка'),
+ E('03.10.2026','12:12','assess','owner','riskStatus','Завершена оценка группы рисков','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('03.10.2026','12:13','ready','sys','status','Все актуальные группы рисков готовы','all',{transition:['assess','ready'],transitionKind:'stage'}),
  E('03.10.2026','12:19','approve','owner','status','Направлено на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
  E('04.10.2026','10:10','approved','rp','status','Оценка согласована','all',{transition:['approve','approved'],transitionKind:'stage'}),
- E('10.11.2026','09:20','closed','owner','status','Создана новая версия оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка RISK-1242',version:2}})
-];
-const mediumIds=[1,4,5,6,7,8,9,10,11,15,20,22,34,35,37,39,40,46,48];
-const mediumOnly=[
- E('11.11.2026','10:06','assess','editor','remove','Удалён риск','conduct',{comment:'Риск неприменим к уточнённому периметру решения.'}),
- E('11.11.2026','10:08','assess','editor','remove','Удалён риск','cyber',{comment:'По результатам уточнения решения отдельная оценка не требуется.'})
+ E('10.11.2026','09:20','closed','owner','status','Создана новая версия оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка',version:2}})
 ];
 const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
 const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))||Number(a.id.slice(1))-Number(b.id.slice(1)));
+const shortEvents=[createAssessment,repExcluded,cardEdited,cyberEdited,outsourceExcluded,conductExcluded,legalSent,opEdit1,measureAdded];
+const coreEvents=[...shortEvents,opEdit2,legalRiskEdit,opEdit3,ratingRecalculated,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
 const sizes={
- small:{events:chronological([...allEvents.filter(e=>[1,4,5,6,7,8,9,14].includes(Number(e.id.slice(1)))),oracleRisk]),caption:'Автоматическая оценка'},
- medium:{events:chronological([...allEvents.filter(e=>mediumIds.includes(Number(e.id.slice(1)))),...mediumOnly,oracleRisk,conductAdded,lawReady,cardReady]),caption:'Дооценка и согласование'},
- large:{events:chronological([...allEvents.filter(e=>e.id!=='e14'),oracleRisk,conductAdded,lawReady,cardReady,opReopened,opReadyAgain,cardReadyAgain]),caption:'Полный жизненный цикл'}
+ small:{events:chronological(shortEvents),caption:'Создание и первые изменения'},
+ medium:{events:chronological([...coreEvents,approvedByPartner,awaitingDecision]),caption:'Изменения и запросы'},
+ large:{events:chronological([...coreEvents,...fullOnly]),caption:'Полный жизненный цикл'}
 };
 const records={
  medium:{id:'CRA-1000',priorId:'CRA-0915',title:'Страхование приемки квартиры для ипотечных клиентов',dept:'Розничный бизнес',type:'Страховка',defaultSize:'medium',decision:'195/1',role:'Задача',losses:[1000000,1000000,null,null]},
@@ -317,27 +316,25 @@ const record=()=>records[state.record];
 const currentRecordId=()=>state.version===1?record().priorId:record().id;
 const sizeStage=size=>sizes[size].events.at(-1).stage;
 const sizeSeverity=size=>size==='small'?'Средний':'Высокий';
-const caseLosses=(r,size)=>size==='small'?[null,null,null,null]:size==='large'?[2800000,500000,null,null]:r.losses[0]===null?[1000000,1000000,null,null]:r.losses;
+const caseLosses=(r,size)=>size==='small'?[1000000,null,null,null]:size==='large'?[2800000,500000,null,null]:r.losses[0]===null?[1000000,1000000,null,null]:r.losses;
 function hasValue(v){return v!=null&&String(v).trim()!==''&&!['—','–','-'].includes(String(v).trim())}
 function adaptEvent(e){
  let out={...e};
- if(e.link)out.link={...e.link,label:e.link.version===1?'Создана на основе '+record().priorId:'Новая оценка '+record().id};
- if(state.size!=='large'&&out.object==='Описание решения v2.docx')out.object='Описание решения.docx';
- if(state.size==='medium'&&e.id==='e9')out.transition=['Низкий','Высокий'];
- if(state.size==='medium'&&e.id==='e10')out.changes=e.changes.map(x=>x.label==='Потенциальные потери'?{...x,before:'500 000 ₽',after:'1 000 000 ₽'}:x);
+ if(e.link){
+  if(e.type==='create'&&state.phase!=='2')delete out.link;
+  else out.link={...e.link,label:e.link.version===1?'Создана на основе '+record().priorId:'Новая оценка '+record().id};
+ }
  if(out.changes){
   out.changes=out.type==='edit'?out.changes.filter(x=>hasValue(x.before)&&hasValue(x.after)&&x.before!==x.after):[];
   if(!out.changes.length)delete out.changes;
  }
- // Newly created objects, deleted objects and documents never get a fake comparison.
- if(['create','add','remove','file','process','failure'].includes(out.type))delete out.transition;
+ if(['create','add','remove','exclude','restore','file','process','failure'].includes(out.type))delete out.transition;
  return out;
 }
 function currentEvents(){return (state.version===1?priorEvents:sizes[state.size].events).map(adaptEvent)}
 function changeGroups(e){
  const action=e.type;
- if(!['edit','rating','riskStatus','add','remove'].includes(action))return [];
- if(['add','remove'].includes(action))return [{risk:e.risk,action,object:e.object||null,changes:[]}];
+ if(!['edit','rating','riskStatus'].includes(action))return [];
  const changes=[...(e.changes||[])];
  const label=action==='rating'?'Уровень существенности':action==='riskStatus'?'Статус риска':'Уровень риска';
  let initial=null;
@@ -369,16 +366,17 @@ function renderRegistry(){
  return '<section class="page"><div class="page-title"><h1>Оценка рисков</h1><div class="page-sep"></div><div class="mode-switch"><span class="chosen">Продукты и процессы</span><span>Риск непрерывности</span><a href="ai-agent-arbitration.html" style="color:inherit;text-decoration:none;padding:7px 11px;border-radius:20px;white-space:nowrap" title="Открыть оценку рисков ИИ-агентов">Риски ИИ-агентов ↗</a></div><div class="page-actions"><button class="app-icon-btn white" data-app="demo" title="Настройки демонстрации">'+ic('settings')+'</button><button class="app-green-btn" disabled title="Создание не входит в сценарий">'+ic('plus','l')+' Создать оценку</button></div></div><div class="legacy-toolbar"><div class="app-segment">'+quick.map(([k,l,n])=>'<button data-list-quick="'+k+'" class="'+(state.listQuick===k?'on':'')+'">'+l+' <span class="app-count">'+n+'</span></button>').join('')+'</div><div class="list-tools">'+(state.listSearch?'<input id="registryQuery" type="search" placeholder="Поиск по оценкам" value="'+esc(state.listQuery)+'" aria-label="Поиск по оценкам">':'')+'<button class="app-icon-btn '+(state.listSearch?'active':'')+'" data-app="listSearch" aria-label="Поиск">'+ic('search')+'</button><button class="app-sort" data-app="sort">'+ic('sort')+' '+(state.sortNew?'Новые':'Старые')+'</button><button class="app-icon-btn '+(state.listStatus!=='all'?'active':'')+'" data-app="listFilter" aria-label="Фильтры реестра">'+ic('filter')+'</button>'+(state.listFilter?'<div class="list-pop"><label for="registryStatus">Статус оценки</label><select id="registryStatus">'+opt('all','Все статусы',state.listStatus)+Object.entries(stages).map(([k,l])=>opt(k,l,state.listStatus)).join('')+'</select><button class="app-outline-btn" data-app="listFilterApply">Применить</button></div>':'')+'</div></div><div class="entries" id="entries">'+(keys.length?keys.map(registryCard).join(''):'<div class="empty"><h3>Оценки не найдены</h3><button data-app="listClear" class="app-outline-btn">Сбросить фильтры</button></div>')+'</div></section>';
 }
 function riskData(size){
- if(size==='small')return {pending:[['Операционные риски',3,'Средний','Оценка',null,true],['Правовой и регуляторный риск',3,'Средний','Оценка',null,true],['Риск поведения',1,'Средний','Оценка',null,false]],done:[],rejected:[]};
- if(size==='medium')return {pending:[],done:[['Операционные риски',3,'Высокий','Готово',1000000,true],['Правовой и регуляторный риск',3,'Высокий','Готово',1000000,true]],rejected:[['Риск поведения',1,null,'Удалено',null,false],['Репутационный риск',1,null,'Удалено',null,false],['Риск кибербезопасности',1,null,'Удалено',null,false]]};
- return {pending:[],done:[['Операционные риски',3,'Высокий','Готово',2800000,true],['Правовой и регуляторный риск',3,'Средний','Готово',500000,true],['Риск поведения',1,'Высокий','Готово',null,false],['Риск кибербезопасности',1,'Средний','Готово',null,true]],rejected:[['Репутационный риск',1,null,'Удалено',null,false]]};
+ const rejected=[['Риск аутсорсинга',1,null,'Исключено',null,false],['Риск поведения',1,null,'Исключено',null,false]];
+ if(size!=='large')rejected.unshift(['Репутационный риск',1,null,'Исключено',null,false]);
+ if(size==='small')return {pending:[['Операционные риски',3,'Средний','Оценка',1000000,true],['Правовой и регуляторный риск',3,'Средний','Оценка',null,true],['Риск кибербезопасности',2,'Средний','Оценка',null,true]],done:[],rejected};
+ return {pending:[],done:[['Операционные риски',3,'Высокий','Готово',size==='large'?2800000:1000000,true],['Правовой и регуляторный риск',3,'Средний','Готово',size==='large'?500000:1000000,true],['Риск кибербезопасности',2,'Средний','Готово',null,true],...(size==='large'?[['Репутационный риск',1,'Низкий','Готово',null,false]]:[])],rejected};
 }
 function riskRow(r){return '<div class="risk-row"><span class="risk-row-icon">'+(r[5]?ic('sparkles','s'):'')+'</span><div class="risk-row-main">'+esc(r[0])+' <span class="risk-n">'+r[1]+'</span>'+(r[2]?appLevel(r[2]):'')+'</div><div class="risk-row-status">'+appBadge(r[3],riskColors[r[3]]||(r[3]==='Удалено'?'red':'yellow'))+'</div><span class="risk-money">'+money(r[4])+'</span><span class="risk-end">'+ic('right')+'</span></div>'}
 function riskSection(key,title,items,round=''){let count=items.length,total=items.reduce((n,x)=>n+(x[4]||0),0),open=state.sections[key];return '<section class="detail-card '+round+'"><button class="risk-section-button" data-section="'+key+'" aria-expanded="'+open+'"><span class="accordion-circle '+(!open?'folded':'')+'">'+ic('chevron','s')+'</span><span class="risk-section-title">'+title+' <span class="risk-section-count">'+count+'</span></span><span class="risk-total">'+(total?money(total):'—')+'</span></button>'+(count&&open?'<div class="risk-list">'+items.map(riskRow).join('')+'</div>':'')+'</section>'}
 function renderDetail(){
  const r=record(),size=state.size,s= sizeStage(size),riskRows=riskData(size),level=sizeSeverity(size);
- const bannerText=size==='small'?'Первичная оценка операционных рисков выполнена Оракулом. Проверьте результаты, подтвердите оценку и оцените остальные виды рисков.':s==='decision'?'Для принятия решения по рискам выгрузите результаты оценки и инициируйте согласование решения.':s==='closed'?'Оценка завершена. Решение закрыто, история изменений доступна для просмотра.':'Оценка находится в работе. Проверьте выявленные риски и завершите оценку.';
- const bannerTitle=size==='small'?'Получены результаты автоматической оценки':s==='decision'?'Оценка рисков завершена':s==='closed'?'Решение закрыто':'Необходимо завершить оценку';
+ const bannerText=size==='small'?'Проверьте выявленные риски и завершите оценку. По правовым рискам ожидается ответ на запрос.':s==='decision'?'Для принятия решения по рискам выгрузите результаты оценки и инициируйте согласование решения.':s==='closed'?'Оценка завершена. Решение закрыто, история изменений доступна для просмотра.':'Оценка находится в работе. Проверьте выявленные риски и завершите оценку.';
+ const bannerTitle=size==='small'?'Оценка находится в работе':s==='decision'?'Оценка рисков завершена':s==='closed'?'Решение закрыто':'Необходимо завершить оценку';
  const heading='<div class="detail-heading"><button class="back-circle" data-app="registry" aria-label="Вернуться к реестру">'+ic('back','l')+'</button><div><h1>'+esc(r.title)+'</h1><div class="level-line">Уровень существенности: '+appLevel(level)+'</div></div></div>';
  const more=state.more?'<div class="info-more-text">Подразделение: '+esc(r.dept)+'<br>Тип оценки: '+esc(r.type)+'<br>Версия: 2</div>':'';
  let historyButton='<button class="history-entry" data-app="history">'+(state.phase==='2'?'История версий и изменений':'История изменений')+ic('history')+'</button>';
@@ -412,15 +410,16 @@ function getStageBlocks(events){
 }
 function matches(e){
  const actor=actors[e.actor];
- if(state.quick==='data'&&!['create','add','edit','remove','rating'].includes(e.type))return false;
+ if(state.quick==='data'&&!['create','add','edit','remove','exclude','restore','rating'].includes(e.type))return false;
  if(state.quick==='status'&&!['create','status','riskStatus'].includes(e.type))return false;
  if(state.quick==='system'&&actor.source!=='system')return false;
+ if(state.quick==='requests'&&!['send','receive'].includes(e.type))return false;
  if(state.source!=='all'&&actor.source!==state.source)return false;
  const groups=changeGroups(e);
  if(state.risk!=='all'&&e.risk!==(state.risk==='card'?'all':state.risk)&&!groups.some(g=>g.risk===(state.risk==='card'?'all':state.risk)))return false;
  if(state.type!=='all'&&e.type!==state.type)return false;
  if(state.query.trim()){
-  const hay=[e.title,e.day,e.time,actor.name,actor.role,actor.dept,risks[e.risk],stages[e.stage],e.object,e.comment,e.outcome,e.link?.label,...(e.transition||[]),...groups.flatMap(g=>[risks[g.risk],g.note,g.object,g.initial,...g.changes.flatMap(c=>[c.label,c.before,c.after])])].join(' ').toLowerCase();
+  const hay=[e.title,e.day,e.time,actor.name,actor.role,actor.dept,risks[e.risk],stages[e.stage],e.object,e.request,e.comment,e.outcome,e.link?.label,...(e.transition||[]),...groups.flatMap(g=>[risks[g.risk],g.note,g.object,g.initial,...g.changes.flatMap(c=>[c.label,c.before,c.after])])].join(' ').toLowerCase();
   if(!hay.includes(state.query.toLowerCase().trim()))return false;
  }
  return true;
@@ -460,14 +459,16 @@ function changeGroup(e,g,i){
 function detailBox(e,kind){
  const key=kind+'-'+e.id,open=state.open.has(key),isComment=kind==='comment',label=isComment?'Комментарий':'Внесённые изменения';
  const groups=isComment?[]:changeGroups(e);
+ const summary=groups.map(g=>risks[g.risk]+(g.object?' · '+g.object:'')).join(' · ');
  let content='';
  if(open){
   if(isComment)content='<div class="detail-content"><div class="comment">'+esc(e.comment)+'</div></div>';
   else content='<div class="nested-groups">'+groups.map((g,i)=>changeGroup(e,g,i)).join('')+'</div>';
  }
- return '<div class="detail-box"><button type="button" class="detail-toggle" data-toggle="'+key+'" aria-expanded="'+open+'"><span>'+label+(!isComment?'<span class="num">'+groups.length+'</span>':'')+'</span>'+(isComment&&!open?'<span class="preview">'+esc(e.comment)+'</span>':'')+chevron(open)+'</button>'+content+'</div>';
+ return '<div class="detail-box"><button type="button" class="detail-toggle" data-toggle="'+key+'" aria-expanded="'+open+'"><span>'+label+(!isComment?'<span class="num">'+groups.length+'</span>':'')+'</span>' +(!open&&(isComment?e.comment:summary)?'<span class="preview" title="'+esc(isComment?e.comment:summary)+'">'+esc(isComment?e.comment:summary)+'</span>':'')+chevron(open)+'</button>'+content+'</div>';
 }
 function objectInfo(e){
+ if(e.request){return '<div class="object request-ref">'+ic('tag','s')+'<button data-request="'+esc(e.request)+'" title="Показать отправку и ответ по запросу '+esc(e.request)+'">Запрос '+esc(e.request)+'</button></div>'}
  if(e.link){
   return '<div class="object">'+ic('layers','s')+'<button data-version="'+e.link.version+'">'+esc(e.link.label)+' '+ic('external','s')+'</button></div>';
  }
@@ -503,10 +504,10 @@ function versionCard(n){
  const dept=curr&&state.size==='large'?[['УОР','Согласовано'],['CPO','Согласовано'],['ПД','Готово'],['ДКБ','Готово']]:curr&&state.size==='medium'?[['УОР','В работе'],['CPO','В работе'],['ПД','Исполнение'],['ДКБ','В работе']]:[['УОР','Согласовано'],['CPO','—'],['ПД','—'],['ДКБ','—']];
  return '<div class="version"><div class="version-title">'+ic('tag')+' Версия '+n+' '+stageTag(status)+'<button data-version="'+n+'">Открыть '+ic('external','s')+'</button></div><div class="meta-line">'+(n===2?record().id+' · 10.11.2026':record().priorId+' · 03.10.2026')+(n===state.version?' · Текущая карточка':'')+'</div><div class="version-details"><button data-toggle="'+key+'" aria-expanded="'+open+'"><span>Риск существенности:</span>'+riskTag(rating)+chevron(open)+'</button>'+(open?'<div class="departments">'+dept.map(([name,v])=>'<div><strong>'+esc(name)+'</strong>'+badge(v,riskColors[v]||'grey')+'</div>').join('')+'</div>':'')+'</div></div>';
 }
-const quickOptions=[['all','Все события'],['data','Изменения'],['status','Статусы'],['system','Системные']];
+const quickOptions=[['all','Все события'],['data','Изменения'],['status','Статусы'],['requests','Запросы'],['system','Системные']];
 function activeFilters(){return Number(state.source!=='all')+Number(state.risk!=='all')+Number(state.type!=='all')+Number(!!state.query.trim())}
 function opt(value,label,selected){return '<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>'}
-function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Например, мера или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
+function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Название риска, мера, номер запроса или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
 function detailKeys(){
  if(state.tab==='versions')return ['version-1','version-2'];
  return filteredEvents().flatMap(e=>{
@@ -522,7 +523,7 @@ function renderHeader(){
  const filtered=filteredEvents().length,keys=detailKeys(),expanded=allExpanded(keys);
  const count=state.tab==='changes'?evCount(filtered)+(filtered!==currentEvents().length?' из '+currentEvents().length:''):'2 версии';
  const toggle=keys.length?'<button data-action="toggleAll" aria-label="'+(expanded?'Свернуть всё':'Развернуть всё')+'">'+ic(expanded?'collapsed':'expanded','s')+(expanded?'Свернуть всё':'Развернуть всё')+'</button>':'';
- let result='<div class="result-line"><span>'+count+' · Сначала новые</span>'+toggle+'</div>';
+ let result='<div class="result-line"><span>'+count+' · Сначала новые</span>'+toggle+'</div>'+(state.tab==='changes'&&state.query?'<div class="active-query"><span>Поиск: '+esc(state.query)+'</span><button data-action="clearQuery" aria-label="Очистить поиск">'+ic('close','s')+'</button></div>':'');
  $('#drawerHeader').innerHTML=(state.version!==2?'<button class="version-back visible" data-version="2">'+ic('back','s')+' К текущей оценке</button>':'')+'<div class="header-title"><h2>'+tabsName+'</h2><button class="header-close-mobile" data-action="close" aria-label="Закрыть">'+ic('close')+'</button></div>'+tabs+toolbar+result;
 }
 function renderContent(){
@@ -562,6 +563,7 @@ document.addEventListener('click',ev=>{
  if(btn.id==='openDrawer'){showHistory();return}
  if(btn.id==='resetDemo'){demoReset();return}
  if(btn.dataset.record){navigateRecord(btn.dataset.record);return}
+ if(btn.dataset.request){resetFilters();state.query=btn.dataset.request;render(true);return}
  if(btn.dataset.listQuick){state.listQuick=btn.dataset.listQuick;renderApp();return}
  if(btn.dataset.section){state.sections[btn.dataset.section]=!state.sections[btn.dataset.section];renderApp();return}
  if(btn.dataset.app){
@@ -591,6 +593,7 @@ document.addEventListener('click',ev=>{
   case'filter':state.filters=!state.filters;renderHeader();break;
   case'applyFilters':state.query=$('#filterQuery').value;state.source=$('#filterSource').value;state.risk=$('#filterRisk').value;state.type=$('#filterType').value;state.filters=false;render(true);break;
   case'clearFilters':resetFilters();state.filters=true;render(true);break;
+  case'clearQuery':state.query='';render(true);break;
   case'resetFilters':resetFilters();render(true);break;
   case'toggleAll':toggleAll();renderHeader();renderContent();document.querySelector('[data-action="toggleAll"]')?.focus({preventScroll:true});break;
  }
