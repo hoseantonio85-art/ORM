@@ -5,7 +5,9 @@ const clone=v=>JSON.parse(JSON.stringify(v));
 let db={};
 try { db=JSON.parse(localStorage.getItem(STORE)||'{}')||{} } catch {}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(db))}catch{notify('Изменения доступны до перезагрузки страницы')}}
-const blank=()=>({mode:'view',risks:{},guards:{},ownerProposal:null,measures:{},decisions:{},deadlineAt:Date.now()+3*86400000});
+const blank=()=>({mode:'view',risks:{},guards:{},ownerProposal:null,measures:{},deadlineAt:Date.now()+3*86400000});
+const snapshot=({risks,guards,ownerProposal,measures})=>clone({risks,guards,ownerProposal,measures});
+const ownerData=r=>r.submitted||r;
 const exampleReason='Платформа уже останавливает агента после пяти повторных вызовов. Второе ограничение прерывает длинные диалоги с клиентом, даже когда агент работает штатно.';
 svg.comment='<path d="M7 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4z"/><path d="M7.5 9h9m-9 4h6"/>';
 function initial(id){
@@ -22,10 +24,23 @@ function initial(id){
 }
 function record(id){
   const r=db[id]??=initial(id);
-  r.decisions??={};
   // Only backfill the original bundled scenario, never an owner's actual proposal.
   if(id===agents[6].id&&r.submittedAt==='2026-12-20T09:00:00+03:00'&&r.guards.g1?.assigned===false&&r.guards.g1.comment==null){
     r.guards.g1.comment=exampleReason;
+  }
+  // Keep the submitted values separate from the editable assessment, including old demos.
+  if(r.mode==='review')r.mode='sent';
+  if((r.mode==='sent'||r.mode==='done')&&!r.submitted){
+    r.submitted=snapshot(r);
+    for(const [key,value] of Object.entries(r.decisions||{})){
+      if(value!=='no')continue;
+      if(key==='people')r.ownerProposal=null;
+      else if(key.startsWith('r'))delete r.risks[key.slice(1)];
+      else if(key.startsWith('g'))delete r.guards[key];
+      else delete r.measures[key];
+    }
+    delete r.decisions;
+    delete r.takenAt;
   }
   return r;
 }
@@ -36,20 +51,24 @@ let active=agents.find(a=>a.id===location.hash.slice(1));
 let drawer,form,initialForm,restoreFocus,confirmAction,toastTimer;
 let hiddenInfo=new Set(),riskSort=0;
 const filter={stage:'',level:'',q:'',sort:0,search:false};
-const sent=r=>['sent','review'].includes(r.mode);
+const sent=r=>r.mode==='sent';
 const closed=r=>r.mode==='done';
-const visible=a=>{const r=record(a.id);return isRM()&&!sent(r)&&!closed(r)?{...blank(),name:r.name}:r};
+function visible(a){
+  const r=record(a.id);
+  if(isRM()&&!sent(r)&&!closed(r))return {...blank(),name:r.name};
+  if(!isRM()&&sent(r))return {...r,...ownerData(r)};
+  return r;
+}
 const rec=()=>visible(active);
 const count=r=>Object.keys(r.risks).length+Object.keys(r.guards).length+Object.keys(r.measures).length+Number(!!r.ownerProposal);
 const allowed=()=>!!active&&!isRM()&&active.stage==='Требуется принятие'&&!sent(rec())&&!closed(rec())&&rec().deadlineAt>Date.now();
 const drafting=()=>allowed()&&rec().mode==='draft';
-const reviewing=()=>isRM()&&rec().mode==='review';
+const reviewing=()=>isRM()&&!!active&&sent(rec());
 const stage=a=>{const r=visible(a);return closed(r)?'Согласовано':sent(r)?'Арбитраж':a.stage};
 const original=(a,i)=>i===0?a.risk:levels[Math.max(2,levels.indexOf(a.risk),levels.indexOf(riskDefs[i][1]))];
-const applied=(r,key)=>closed(r)&&r.decisions[key]==='yes';
 function current(a,i){
   const r=visible(a);
-  return applied(r,'r'+i)?r.risks[i].level:original(a,i);
+  return closed(r)&&r.risks[i]?r.risks[i].level:original(a,i);
 }
 const highest=arr=>levels[Math.min(...arr.map(x=>levels.indexOf(x)))];
 const total=a=>highest(riskDefs.map((_,i)=>current(a,i)));
@@ -61,9 +80,9 @@ const level=l=>badge(dot(l)+esc(l),'l'+levels.indexOf(l),'level');
 const arb=()=>badge(icon('cycle')+'Арбитраж','yellow','tiny arbitration');
 const ai=()=>`<span class="magic" data-tip="Рекомендация ИИ">${icon('spark')}</span>`;
 const recommend=()=>badge(ai()+'Рекомендация','blue','tiny');
-function compare(from,to,editing=false){
+function compare(from,to,editing=false,adjusted=false){
   if(!to||from===to)return level(from);
-  const hint=`Действующий уровень — ${from.toLowerCase()}\n${editing?'Вы предлагаете': 'Владелец предлагает'} — ${to.toLowerCase()}`;
+  const hint=`Действующий уровень — ${from.toLowerCase()}\n${adjusted?'К согласованию':editing?'Вы предлагаете':'Владелец предлагает'} — ${to.toLowerCase()}`;
   return `<span class="compare" tabindex="0" role="img" aria-label="${esc(hint)}" data-tip="${esc(hint)}">${level(from)}<i class="round">${icon('arrowright')}</i>${level(to)}</span>`;
 }
 const btn=(action,text,cl='btn',value='',attrs='')=>`<button type="button" class="${cl}" data-act="${action}" data-value="${esc(value)}" ${attrs}>${text}</button>`;
@@ -174,11 +193,11 @@ function topPanel(){
   let note='',event='';
   const msg=(title,body,extra='',kind)=>info(title,body,extra,kind,true);
   if(closed(r)){
-    note=msg('Оценка согласована','Риск-менеджер рассмотрел все предложения. Результат по каждому из них можно посмотреть в истории.',btn('history','Посмотреть решения','link'));
+    note=msg('Оценка согласована','В карточке показаны итоговые уровни рисков, Guardrails и меры. Предложения владельца сохранились в истории.');
     event='Риск-менеджер согласовал оценку';
   } else if(sent(r)){
-    note=isRM()?msg('Владелец агента предложил изменения','Сравните предложения с текущей оценкой. По каждому пункту можно принять предложение или оставить всё как есть.'):
-      msg('Предложения отправлены на согласование','Риск-менеджер рассмотрит каждый пункт отдельно. Пока он принимает решение, действует прежняя оценка.',btn('role','Посмотреть как риск-менеджер','link','rm'));
+    note=isRM()?msg('Владелец агента предложил изменения','Если всё подходит, нажмите «Согласовать оценку». Чтобы что-то изменить, откройте нужный риск, Guardrails или меры и нажмите «Редактировать».'):
+      msg('Предложения отправлены на согласование','Риск-менеджер проверит предложения и при необходимости внесёт правки. До согласования действует прежняя оценка.',btn('role','Посмотреть как риск-менеджер','link','rm'));
     event='Владелец агента отправил предложения на арбитраж';
   } else if(drafting()){
     note=msg('Предложите изменения к результатам оценки','Откройте риск, Guardrails или меры и укажите, что хотите изменить. Когда закончите, отправьте предложения на согласование.');
@@ -201,9 +220,9 @@ function side(){
   let action='';
   if(drafting())action=btn('submit','Отправить на согласование','btn green')+ib('summary','user','Посмотреть предложения','btn square');
   else if(allowed())action=btn('start','Арбитраж')+ib('recommend','spark','Рекомендации ИИ','btn square gradient');
-  else if(isRM()&&sent(r))action=reviewing()?btn('review','Согласовать оценку','btn green'):btn('take','В работу','btn green');
+  else if(reviewing())action=btn('approve','Согласовать оценку','btn green');
   else if(sent(r))action=btn('summary','Посмотреть предложения');
-  else if(closed(r))action=btn('history','Посмотреть решения');
+  else if(closed(r))action=btn('history','Посмотреть изменения');
   return `<aside>
     <div class="infoBox">
       <b>Информация</b>
@@ -237,7 +256,7 @@ function renderDetail(){
       <div class="grid4">${['УМР','УОР','ДТН','ДКБ'].map(dept=>`<div class="dept"><h2>${dept}</h2>${level(highest(riskDefs.flatMap((d,i)=>d[3]===dept?[current(a,i)]:[])))}</div>`).join('')}</div>
     </section>
     ${section('guards','Guardrails',changes?arb()+badge(ai(),'blue','tiny iconOnly'):recommend())}
-    ${section('measures','Меры митигации',pending&&Object.keys(r.measures).length?arb():badge(measures.some(m=>applied(r,m.id))?'Согласованы':'Отсутствуют','gray','tiny'))}
+    ${section('measures','Меры митигации',pending&&Object.keys(r.measures).length?arb():badge(closed(r)&&Object.keys(r.measures).length?'Согласованы':'Отсутствуют','gray','tiny'))}
     <div class="listHead"><h2>Список рисков <em>${riskDefs.length}</em></h2>
       ${btn('sortRisks',icon('sort')+['По умолчанию','Сначала высокие','Сначала с изменениями'][riskSort],'sort')}
     </div>
@@ -253,8 +272,8 @@ function riskRows(){
     const [title,,reason]=riskDefs[i],p=!closed(r)&&r.risks[i];
     return `<article class="riskCard" data-act="risk" data-value="${i}">
       <div class="riskLine">${btn('risk',title,'riskTitle',i)}
-       <div class="flex tags">${p?compare(current(a,i),p.level):ai()+level(current(a,i))}
-       ${drafting()||reviewing()&&p?ib('riskEdit','edit',reviewing()?'Рассмотреть предложение':p?'Редактировать оценку':'Предложить свою оценку','round',i):''}</div>
+       <div class="flex tags">${p?compare(current(a,i),p.level,false,reviewing()&&p.level!==ownerData(r).risks[i]?.level):ai()+level(current(a,i))}
+       ${drafting()||reviewing()?ib('riskEdit','edit',reviewing()?'Редактировать риск':p?'Редактировать оценку':'Предложить свою оценку','round',i):''}</div>
       </div>
       <details class="reason"><summary><b>Обоснование</b><span>${reason}</span></summary><p>${reason}</p></details>
     </article>`;
@@ -304,55 +323,61 @@ function layout(title,content,foot='',sub='',extra=''){
 }
 const editFooter=(label='Сохранить')=>btn('cancel','Отменить')+btn('save',label,'btn green');
 function edit(){
-  if(!allowed())return;
-  if(!drafting())start();
+  if(!allowed()&&!reviewing())return;
+  if(allowed()&&!drafting())start();
   const r=rec();
-  if(drawer.kind==='risk')form=clone(r.risks[drawer.i]||{level:'',comment:''});
+  if(drawer.kind==='risk')form=reviewing()?{level:r.risks[drawer.i]?.level||original(active,drawer.i)}:clone(r.risks[drawer.i]||{level:'',comment:''});
   if(drawer.kind==='guards')form={
     owners:[...r.ownerProposal||defaultOwners],
-    guards:Object.fromEntries(guardDefs.map(g=>[g.id,guardValue(g,r.guards[g.id])]))
+    guards:Object.fromEntries(guardDefs.map(g=>{
+      const v=guardValue(g,r.guards[g.id]);
+      // Re-enabling a previously assigned guard restores its original plan.
+      if(turningOff(g,v)){v.direction=g.direction;v.deadline=g.deadline}
+      return [g.id,v];
+    }))
   };
-  if(drawer.kind==='measures')form=Object.fromEntries(measures.map(m=>[m.id,clone(r.measures[m.id]||{request:'',comment:''})]));
+  if(drawer.kind==='measures')form=Object.fromEntries(measures.map(m=>[m.id,
+    reviewing()?{request:r.measures[m.id]?.request||m.desc}:clone(r.measures[m.id]||{request:'',comment:''})]));
   drawer.edit=true;initialForm=JSON.stringify(form);draw();
 }
 function saveDraft(message){
   const r=rec();r.updated=Date.now();persist();renderDetail();viewAgain();notify(message);
 }
 function managerFooter(){
-  if(!isRM()||!sent(rec()))return '';
-  return reviewing()?btn('review','Все предложения','btn'):btn('take','В работу','btn green');
-}
-function decision(key){
-  const answer=rec().decisions[key];
-  if(closed(rec()))return badge(answer==='yes'?'Предложение принято':'Без изменений',answer==='yes'?'mint':'gray');
-  if(!reviewing())return '';
-  return `<div class="choices">${['yes','no'].map((v,i)=>btn('decision',['Принять','Оставить как есть'][i],'chip '+(answer===v?'picked':''),key+'|'+v,`aria-pressed="${answer===v}"`)).join('')}</div>`;
+  return reviewing()?btn('edit','Редактировать'):'';
 }
 const textField=(label,value,id,hint)=>`<label class="field">${label}<span class="textBlock"><textarea id="${id}" placeholder="${hint}" maxlength="2000">${esc(value)}</textarea><span class="counter">${value.length}/2000</span></span></label>`;
 function riskDrawer(i,editing){
   const r=rec(),p=r.risks[i], [title,,reason]=riskDefs[i];
+  const proposal=ownerData(r).risks[i],manager=reviewing();
   const base=current(active,i);
   const cta=p?'Редактировать оценку':'Предложить свою оценку';
   const display=editing?form.level:!closed(r)&&p?.level;
-  const levelRow=`<div class="levelRow"><span>Уровень риска</span>${compare(base,display,editing)}
+  const levelRow=`<div class="levelRow"><span>Уровень риска</span>${compare(base,display,editing,manager&&display!==proposal?.level)}
     ${allowed()&&!editing?btn('edit',cta,'link nearLevel'):''}</div>`;
   const overline=`CRA-${12323+i}${p&&!closed(r)?arb():''}`;
+  const showComment=proposal?.comment?`<h3>Комментарий владельца</h3>${escText(proposal.comment)}`:'';
   if(!editing){
-    const showComment=p?`<h3>Комментарий владельца</h3>${escText(p.comment)}${decision('r'+i)}`:'';
-    const footer=allowed()?btn('edit',cta,p?'btn':'btn green'):p?managerFooter():'';
+    const footer=allowed()?btn('edit',cta,p?'btn':'btn green'):managerFooter();
+    const proposed=proposal&&proposal.level!==(display||base)?`<div class="ownerLevel">Владелец предложил ${level(proposal.level)}</div>`:'';
     return layout(title,`<div class="riskView"><h2>Данные риска</h2>
       <span class="caption">Обоснование уровня риска</span><p>${reason}</p>
-      ${showComment}</div>`,footer,overline,levelRow);
+      ${proposed}${showComment}</div>`,footer,overline,levelRow);
   }
-  const options=[levels[4],...levels.slice(0,4)].filter(l=>l!==base);
+  const options=[levels[4],...levels.slice(0,4)].filter(l=>manager||l!==base);
+  const pickLabel=manager?'Уровень риска':'Вы предлагаете';
+  const mark=l=>manager&&l===base?'<small>Исходный</small>':manager&&l===proposal?.level?'<small>Предложение владельца</small>':'';
   const pick=`<div class="selector">
-    <span id="chooseLabel">Вы предлагаете</span>
-    ${btn('pickLevel',`${form.level?dot(form.level)+form.level:'<span class="placeholder">Выберите один из пунктов</span>'}${icon('down')}`,'selectBtn','','id="levelPick" aria-haspopup="listbox" aria-label="Вы предлагаете" aria-expanded="false"')}
+    <span id="chooseLabel">${pickLabel}</span>
+    ${btn('pickLevel',`${form.level?dot(form.level)+form.level:'<span class="placeholder">Выберите один из пунктов</span>'}${icon('down')}`,'selectBtn','','id="levelPick" aria-haspopup="listbox" aria-labelledby="chooseLabel" aria-expanded="false"')}
     <div id="options" class="popup" role="listbox" aria-labelledby="chooseLabel" hidden>
-      ${options.map(l=>btn('chooseLevel',dot(l)+l,'option',l,`role="option" aria-selected="${form.level===l}"`)).join('')}
+      ${options.map(l=>btn('chooseLevel',dot(l)+l+mark(l),'option',l,`role="option" aria-selected="${form.level===l}"`)).join('')}
     </div></div>`;
+  if(manager)return layout(title,`<div class="formBlock managerForm">${pick}</div>
+    <div class="riskView">${showComment}<h3>Обоснование уровня риска</h3><p>${reason}</p></div>`,
+    editFooter(),overline,levelRow);
   layout('Спор по риску',
-    info('','Вы предлагаете новый уровень риска. Текущая оценка сохранится, пока риск-менеджер не примет предложение.')+
+    info('','Вы предлагаете новый уровень риска. До согласования оценки действует прежний уровень.')+
     `<div class="formBlock">${pick}
       ${textField('Комментарий',form.comment,'comment','Например, при сбое агент переключается на резервную платформу.')}
       <p class="error" id="riskError" role="alert" hidden>Выберите другой уровень риска и объясните, почему он подходит.</p>
@@ -362,6 +387,12 @@ function riskDrawer(i,editing){
     editFooter('Продолжить'),overline,levelRow);
 }
 function saveRisk(){
+  if(reviewing()){
+    const i=drawer.i;
+    if(form.level===original(active,i))delete rec().risks[i];
+    else rec().risks[i]={level:form.level};
+    return saveDraft('Уровень риска сохранён');
+  }
   if(!form.level||!form.comment.trim()){
     $('#riskError').hidden=false;
     $(form.level?'#comment':'#levelPick').focus();
@@ -398,12 +429,12 @@ function showMissingReasons(){
 }
 function commentButton(id){
   const g=guardDefs.find(x=>x.id===id);
-  if(!g||!rec().guards[id]?.comment?.trim())return '';
+  if(!g||!ownerData(rec()).guards[id]?.comment?.trim())return '';
   return btn('guardComment',icon('comment'),'commentIcon',id,
     `aria-label="Комментарий владельца к Guardrail «${esc(g.title)}»" aria-haspopup="dialog" aria-controls="guardComment" data-tip="Посмотреть комментарий"`);
 }
 function showGuardComment(id){
-  const g=guardDefs.find(x=>x.id===id),p=rec().guards[id];
+  const g=guardDefs.find(x=>x.id===id),p=ownerData(rec()).guards[id];
   if(!g||!p?.comment?.trim())return;
   const panel=$('#guardComment');
   panel.innerHTML=`<button type="button" class="dismiss" data-act="closeComment" aria-label="Закрыть комментарий" autofocus>${icon('x')}</button>
@@ -423,7 +454,7 @@ const dateText=s=>s?s.split('-').reverse().join('.'):'Дата не указан
 const guardText=v=>v.assigned?'Назначен · '+v.direction+' · '+dateText(v.deadline):'Не назначен';
 function peopleBlock(editing){
   const r=rec(),pending=!!r.ownerProposal&&!closed(r);
-  const sel=editing?form.owners:pending||applied(r,'people')?r.ownerProposal:defaultOwners;
+  const sel=editing?form.owners:r.ownerProposal||defaultOwners;
   const changed=editing?!sameOwners(sel):pending;
   const names=sel.map(o=>badge(esc(o),'gray','tiny')).join('');
   return `<div class="people"><div class="flex wrap"><h3>Ответственные сотрудники</h3>${changed?arb():''}</div>
@@ -431,17 +462,17 @@ function peopleBlock(editing){
       `<div class="flex wrap">${names}</div>`}
     ${editing?`<div id="people" class="popup" hidden>${owners.map(o=>`<label class="option"><input type="checkbox" name="owner" value="${esc(o)}" ${sel.includes(o)?'checked':''}>${esc(o)}</label>`).join('')}</div>
       <p id="ownerError" class="error" hidden>Выберите хотя бы одного сотрудника.</p>`:
-      pending?`<p>Сейчас отвечают за Guardrails — ${defaultOwners.join(', ')}.</p>${decision('people')}`:''}
+      pending?`<p>Сейчас отвечают за Guardrails — ${defaultOwners.join(', ')}.</p>`:''}
     </div>`;
 }
 function guardCard(g,editing){
   const r=rec(),p=r.guards[g.id],pending=p&&!closed(r);
-  const v=editing?form.guards[g.id]:guardValue(g,pending||applied(r,g.id)?p:null);
+  const v=editing?form.guards[g.id]:guardValue(g,p);
   const changed=editing?guardChanged(g,v):pending;
   const label=v.assigned?'Назначен':changed?'Отключён':'Не назначен';
-  const hint=changed?`Сейчас — ${guardText(g)}\nПредложение — ${guardText(v)}`:'';
+  const hint=changed?`Сейчас — ${guardText(g)}\n${reviewing()?'К согласованию':'Предложение'} — ${guardText(v)}`:'';
   const mark=changed?(g.recommended?badge(ai(),'blue','tiny iconOnly'):'')+arb():g.recommended?recommend():'';
-  const status=editing?btn('toggleGuard','<i></i>','switch',g.id,`role="switch" aria-checked="${v.assigned}" aria-label="${g.title}"`):
+  const status=editing?`<span class="guardStatus">${reviewing()?commentButton(g.id):''}${btn('toggleGuard','<i></i>','switch',g.id,`role="switch" aria-checked="${v.assigned}" aria-label="${g.title}"`)}</span>`:
     `<span class="guardStatus">${commentButton(g.id)}<span ${hint?`data-tip="${esc(hint)}" tabindex="0"`:''}>${badge((v.assigned?icon('clock'):'')+label,v.assigned?'blue':'gray','tiny')}</span></span>`;
   const details=`<div class="guardSettings">
       <div><b>Направление</b><div class="directions">${directions.map(d=>btn('direction',d,'chip '+(v.direction===d?'picked':''),g.id+'|'+d,`aria-pressed="${v.direction===d}" ${v.assigned?'':'disabled'}`)).join('')}</div></div>
@@ -451,9 +482,8 @@ function guardCard(g,editing){
   return `<section class="guard">
     <div class="guardTop"><div class="flex wrap"><h3>${g.title}</h3>${mark}</div>${status}</div>
     <p>${g.desc}</p>
-    ${editing?(turningOff(g,v)?reasonInput(g,v):details):v.assigned?tags:''}
+    ${editing?(!reviewing()&&turningOff(g,v)?reasonInput(g,v):details):v.assigned?tags:''}
     ${!editing&&pending&&isRM()?`<p class="original">Сейчас — ${guardText(g)}</p>`:''}
-    ${!editing&&p?decision(g.id):''}
   </section>`;
 }
 function guardDrawer(_,editing){
@@ -463,13 +493,13 @@ function guardDrawer(_,editing){
 }
 function saveGuards(){
   if(!form.owners.length){$('#ownerError').hidden=false;$('#pickPeople').focus();return}
-  if(showMissingReasons())return;
+  if(!reviewing()&&showMissingReasons())return;
   const r=rec();r.guards={};
   for(const g of guardDefs){
     const v=form.guards[g.id];
     if(!guardChanged(g,v))continue;
     const saved={assigned:v.assigned,direction:v.direction,deadline:v.assigned?v.deadline:''};
-    if(turningOff(g,v))saved.comment=v.comment.trim();
+    if(turningOff(g,v)&&!reviewing())saved.comment=v.comment.trim();
     r.guards[g.id]=saved;
   }
   r.ownerProposal=sameOwners(form.owners)?null:[...form.owners];
@@ -478,29 +508,36 @@ function saveGuards(){
 
 function measureDrawer(_,editing){
   const cards=measures.map(m=>{
-    const p=rec().measures[m.id];
-    const fields=editing?textField('Ваше предложение',form[m.id].request,m.id+'-request','Что вы хотите изменить?')+
-      textField('Комментарий',form[m.id].comment,m.id+'-comment','Почему это нужно?')+`<p hidden class="error" id="err-${m.id}">Заполните оба поля или очистите их.</p>`:
-      p?escText(p.request+'\n'+p.comment)+decision(m.id):'';
-    return `<section class="guard measure"><div class="flex wrap"><h3>${m.title}</h3>${p&&!closed(rec())?arb():''}</div><p>${m.desc}</p>${fields}</section>`;
+    const r=rec(),p=r.measures[m.id],source=ownerData(r).measures[m.id];
+    let fields='';
+    if(editing&&reviewing())fields=textField('Описание меры',form[m.id].request,m.id+'-request',m.desc);
+    else if(editing)fields=textField('Ваше предложение',form[m.id].request,m.id+'-request','Что вы хотите изменить?')+
+      textField('Комментарий',form[m.id].comment,m.id+'-comment','Почему это нужно?')+`<p hidden class="error" id="err-${m.id}">Заполните оба поля или очистите их.</p>`;
+    else if(p&&!closed(r))fields=escText(p.request+(source?.comment?'\n'+source.comment:''));
+    return `<section class="guard measure"><div class="flex wrap"><h3>${m.title}</h3>${p&&!closed(r)?arb():''}</div><p>${esc(closed(r)&&p?p.request:m.desc)}</p>${fields}</section>`;
   }).join('');
-  layout('Меры митигации',(editing?info('','Заполните только те меры, которые хотите изменить. Чтобы убрать предложение, очистите оба поля.'):'')+cards,
+  layout('Меры митигации',(editing?info('',reviewing()?'Чтобы вернуть исходное описание меры, очистите поле.':'Заполните только те меры, которые хотите изменить. Чтобы убрать предложение, очистите оба поля.'):'')+cards,
     editing?editFooter():allowed()?btn('edit','Предложить изменения','btn green'):managerFooter());
 }
 function saveMeasures(){
   const changes={};let invalid=false;
   for(const m of measures){
-    const request=form[m.id].request.trim(),comment=form[m.id].comment.trim();
+    const request=form[m.id].request.trim();
+    if(reviewing()){
+      if(request&&request!==m.desc)changes[m.id]={request};
+      continue;
+    }
+    const comment=form[m.id].comment.trim();
     const wrong=!!request!==!!comment;
     $('#err-'+m.id).hidden=!wrong;
     if(wrong)invalid=true;
     if(request&&comment)changes[m.id]={request,comment};
   }
   if(invalid){$('.error:not([hidden])').scrollIntoView({block:'center'});return}
-  rec().measures=changes;saveDraft('Предложения по мерам сохранены');
+  rec().measures=changes;saveDraft(reviewing()?'Меры сохранены':'Предложения по мерам сохранены');
 }
-function items(){
-  const r=rec(),list=[];
+function items(r=rec()){
+  const list=[];
   for(const [i,p] of Object.entries(r.risks)){
     list.push({key:'r'+i,title:riskDefs[i][0],from:original(active,+i),to:p.level,comment:p.comment});
   }
@@ -514,21 +551,20 @@ function items(){
   }
   return list;
 }
-function itemCards(decide=false){
-  return items().map(({key,title,from,to,comment})=>`<div class="proposal">
+function itemCards(r=rec()){
+  return items(r).map(({key,title,from,to,comment})=>`<div class="proposal">
     <h3>${title}${key.startsWith('g')?commentButton(key):''}</h3>
     ${key[0]==='r'&&!closed(rec())?compare(from,to):`<p>${esc(from)} → ${esc(to)}</p>`}
     ${comment&&!key.startsWith('g')?escText(comment):''}
-    ${decide?decision(key):''}
   </div>`).join('');
 }
 function historyDrawer(){
   const r=rec();
   const entry=(date,title)=>`<div class="entry"><div class="caption">${date}</div><h3>${title}</h3></div>`;
-  layout('История версии и изменения',
-    (closed(r)?entry(stamp(r.doneAt),'Риск-менеджер согласовал оценку')+itemCards(true):'')+
-    (r.takenAt?entry(stamp(r.takenAt),'Риск-менеджер взял предложения в работу'):'')+
-    (r.submittedAt?entry(stamp(r.submittedAt),'Владелец отправил предложения на арбитраж')+(!closed(r)?itemCards(): ''):'')+
+  const finalVersion=closed(r)?entry(stamp(r.doneAt),'Риск-менеджер согласовал оценку')+
+    (count(r)?itemCards(r):'<p class="unchanged">Согласована исходная оценка.</p>'):'';
+  const submitted=r.submittedAt?entry(stamp(r.submittedAt),'Владелец отправил предложения на арбитраж')+itemCards(ownerData(r)):'';
+  layout('История версии и изменения',finalVersion+submitted+
     (drafting()&&count(r)?entry('Черновик','Владелец подготовил предложения')+itemCards():'')+
     entry(active.date,active.stage==='Оценка'?'Началась оценка агента':'Риск-менеджер подтвердил оценку'),btn('close','Закрыть'));
 }
@@ -547,38 +583,34 @@ function submit(){
     openDrawer('guards');edit();showMissingReasons();return;
   }
   if(!count(rec()))return overlay('Пока нет предложений','Откройте нужный риск, Guardrails или меры и сохраните изменения. После этого их можно будет отправить на согласование.','Выбрать риск',()=>{hideModal();$('#risks').scrollIntoView({block:'start'})},'Закрыть');
-  overlay('Отправить на согласование?',`<p>Риск-менеджер рассмотрит каждый пункт отдельно. После отправки изменить предложения уже не получится.</p>${itemCards()}`,
+  overlay('Отправить на согласование?',`<p>Риск-менеджер проверит предложения и согласует оценку целиком. После отправки вы не сможете изменить предложения.</p>${itemCards()}`,
     'Отправить',()=>{
       if(!drafting()){hideModal();render();return}
-      const r=rec();r.mode='sent';r.submittedAt=new Date().toISOString();r.updated=Date.now();
+      const r=rec();r.submitted=snapshot(r);r.mode='sent';r.submittedAt=new Date().toISOString();r.updated=Date.now();
       persist();hideModal();render();window.scrollTo(0,0);
     },'Вернуться');
 }
-function take(){
-  if(!isRM()||rec().mode!=='sent')return;
-  const r=rec();r.mode='review';r.takenAt=new Date().toISOString();
-  persist();renderDetail();if(drawer)draw(true);else notify('Оценка в работе. Рассмотрите каждое предложение.');
-}
 function reviewDrawer(){
-  const r=rec(),remaining=items().filter(x=>!r.decisions[x.key]).length;
-  layout(closed(r)?'Решения по предложениям':'Предложения владельца',
-    (reviewing()?info(remaining?'Осталось рассмотреть — '+remaining:'Все предложения рассмотрены',remaining?'Выберите решение по каждому пункту. Вы сможете изменить его до согласования оценки.':'Проверьте решения и согласуйте оценку.'):'')+
-    (count(r)?itemCards(true):'<p>Пока нет предложений. Выберите риск, Guardrails или меры и сохраните изменения.</p>'),
-    reviewing()?btn('close','Вернуться')+btn('approve','Согласовать оценку','btn green','',remaining?'disabled':''):
-      drafting()&&count(r)?btn('submit','Отправить на согласование','btn green'):managerFooter()||btn('close','Закрыть'));
+  const data=ownerData(rec());
+  layout('Предложения владельца',
+    count(data)?itemCards(data):'<p>Пока нет предложений. Выберите риск, Guardrails или меры и сохраните изменения.</p>',
+    drafting()&&count(data)?btn('submit','Отправить на согласование','btn green'):btn('close','Закрыть'));
 }
 function approve(){
-  if(!reviewing()||items().some(x=>!rec().decisions[x.key]))return;
-  const r=rec();r.mode='done';r.doneAt=new Date().toISOString();r.updated=Date.now();
-  persist();closeDrawer();render();window.scrollTo(0,0);
+  if(!reviewing()||drawer)return;
+  const r=rec();
+  r.mode='done';r.doneAt=new Date().toISOString();r.updated=Date.now();
+  persist();render();window.scrollTo(0,0);
 }
 function download(){
   const r=rec();
   const lines=[active.title,'Версия '+active.version,'Уровень риска — '+total(active),'Статус — '+stage(active),'','Риски',
     ...riskDefs.map(([title],i)=>title+' — '+current(active,i)),'','Guardrails',
-    ...guardDefs.map(g=>g.title+' — '+guardText(applied(r,g.id)?guardValue(g,r.guards[g.id]):g)),
-    'Ответственные — '+(applied(r,'people')?r.ownerProposal:defaultOwners).join(', ')];
-  if(count(r))lines.push('','Предложения',...items().map(x=>x.title+'\n'+x.from+' → '+x.to+(x.comment?'\n'+x.comment:'')+(closed(r)?'\n'+(r.decisions[x.key]==='yes'?'Принято':'Без изменений'):'')+'\n'));
+    ...guardDefs.map(g=>g.title+' — '+guardText(closed(r)?guardValue(g,r.guards[g.id]):g)),
+    'Ответственные — '+(closed(r)&&r.ownerProposal?r.ownerProposal:defaultOwners).join(', ')];
+  if(closed(r))lines.push('','Меры митигации',...measures.map(m=>m.title+' — '+(r.measures[m.id]?.request||m.desc)));
+  const submitted=ownerData(r);
+  if(count(submitted))lines.push('','Предложения владельца',...items(submitted).map(x=>x.title+'\n'+x.from+' → '+x.to+(x.comment?'\n'+x.comment:'')+'\n'));
   const anchor=document.createElement('a');
   anchor.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/plain;charset=utf-8'}));
   anchor.download=active.id+'-report.txt';anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),1000);
@@ -597,7 +629,7 @@ function demoReset(example=false){
     route(target,example?'rm':'owner');
   };
   if(example&&record(target.id).mode==='sent')return route(target,'rm');
-  overlay(example?'Вернуть пример к началу?':'Начать заново?',`По агенту «${target.title}» восстановятся исходные данные примера. Его черновики и решения будут удалены. Остальные оценки сохранятся.`,'Начать заново',reset);
+  overlay(example?'Вернуть пример к началу?':'Начать заново?',`По агенту «${target.title}» восстановятся исходные данные примера. Сохранённые в прототипе изменения по этому агенту будут удалены. Остальные оценки сохранятся.`,'Начать заново',reset);
 }
 function showMore(){
   overlay('Действия с оценкой',
@@ -638,7 +670,7 @@ function perform(action,v,el){
     case 'example':return abandon(()=>{if(drawer)closeDrawer();demoReset(true)});
     case 'reset':return abandon(()=>{if(drawer)closeDrawer();demoReset()});
     case 'add':return overlay('Создание оценки','В этом прототипе можно проверить готовую оценку и пройти арбитраж по ней.', 'Открыть оценку',()=>route(agents[0],'owner'));
-    case 'help':return overlay('Как пройти арбитраж',`<p>Откройте оценку со статусом «Требуется принятие» под ролью владельца. Перейдите к арбитражу, сохраните предложения по отдельным пунктам и отправьте их на согласование.</p><p>Нажмите на шестерёнку в левом нижнем углу и выберите риск-менеджера. Возьмите оценку в работу, рассмотрите изменения и согласуйте результат.</p><p>Данные прототипа сохраняются только в этом браузере.</p>`,'Открыть готовый пример',()=>{hideModal();demoReset(true)},'Закрыть');
+    case 'help':return overlay('Как пройти арбитраж',`<p>Откройте оценку со статусом «Требуется принятие» под ролью владельца. Перейдите к арбитражу, сохраните предложения по отдельным пунктам и отправьте их на согласование.</p><p>Нажмите на шестерёнку в левом нижнем углу и выберите риск-менеджера. При необходимости отредактируйте риски, Guardrails или меры. Затем нажмите «Согласовать оценку» в карточке агента.</p><p>Данные прототипа сохраняются только в этом браузере.</p>`,'Открыть готовый пример',()=>{hideModal();demoReset(true)},'Закрыть');
     case 'levelFilter':filter.level=filter.level===v?'':v;return registry();
     case 'stageFilter':filter.stage=filter.stage===v?'':v;return registry();
     case 'search':filter.search=!filter.search;filter.q='';registry();return $('#query')?.focus();
@@ -662,16 +694,16 @@ function perform(action,v,el){
     case 'details':case 'history':case 'guards':case 'measures':return openDrawer(action);
     case 'sortRisks':riskSort=(riskSort+1)%3;return renderDetail();
     case 'risk':case 'riskEdit':
-      openDrawer('risk',Number(v));if(action==='riskEdit'&&drafting())edit();return;
+      openDrawer('risk',Number(v));if(action==='riskEdit'&&(drafting()||reviewing()))edit();return;
     case 'edit':return edit();
     case 'cancel':return abandon(viewAgain);
     case 'close':return abandon(closeDrawer);
     case 'save':
-      if(!allowed())return overlay('Срок подачи предложений истёк','Прошло три дня с момента подтверждения оценки.');
+      if(!allowed()&&!reviewing())return overlay('Срок подачи предложений истёк','Прошло три дня с момента подтверждения оценки.');
       return ({risk:saveRisk,guards:saveGuards,measures:saveMeasures})[drawer.kind]();
     case 'pickLevel':return pickMenu('#options','#levelPick');
-    case 'chooseLevel':form.level=v;draw(true);return $('#comment').focus({preventScroll:true});
-    case 'removeRisk':return overlay('Удалить предложение?','Для этого риска останется текущий уровень.','Удалить',()=>{
+    case 'chooseLevel':form.level=v;draw(true);return $(reviewing()?'#levelPick':'#comment').focus({preventScroll:true});
+    case 'removeRisk':if(!drafting())return;return overlay('Удалить предложение?','Для этого риска останется текущий уровень.','Удалить',()=>{
       delete rec().risks[drawer.i];hideModal();saveDraft('Предложение удалено');
     });
     case 'pickPeople':return pickMenu('#people','#pickPeople');
@@ -685,14 +717,9 @@ function perform(action,v,el){
       return $('[data-act="direction"][data-value="'+v+'"]').focus({preventScroll:true});
     }
     case 'download':return download();
-    case 'summary':case 'review':return openDrawer('review');
+    case 'summary':return openDrawer('review');
     case 'submit':return submit();
-    case 'take':return take();
-    case 'decision':{
-      if(!reviewing())return;
-      const [key,d]=v.split('|');rec().decisions[key]=d;persist();draw(true);
-      return $('[data-act="decision"][data-value="'+v+'"]').focus({preventScroll:true});
-    }
+
     case 'approve':return approve();
   }
 }
