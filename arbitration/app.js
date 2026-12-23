@@ -6,6 +6,8 @@ let db={};
 try { db=JSON.parse(localStorage.getItem(STORE)||'{}')||{} } catch {}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(db))}catch{notify('Изменения доступны до перезагрузки страницы')}}
 const blank=()=>({mode:'view',risks:{},guards:{},ownerProposal:null,measures:{},decisions:{},deadlineAt:Date.now()+3*86400000});
+const exampleReason='Платформа уже останавливает агента после пяти повторных вызовов. Второе ограничение прерывает длинные диалоги с клиентом, даже когда агент работает штатно.';
+svg.comment='<path d="M7 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4z"/><path d="M7.5 9h9m-9 4h6"/>';
 function initial(id){
   const r=blank();
   if(id===agents[6].id||id===agents[7].id){
@@ -13,7 +15,7 @@ function initial(id){
     r.submittedAt='2026-12-20T09:00:00+03:00';
     if(id===agents[6].id){
       r.risks[0]={level:'Средний',comment:'При сбое платформы сотрудник продолжит диалог по готовому сценарию. На учениях переключение заняло меньше минуты.'};
-      r.guards.g1={assigned:false,direction:directions[0],deadline:''};
+      r.guards.g1={assigned:false,direction:directions[0],deadline:'',comment:exampleReason};
     }else r.risks[1]={level:'Низкий',comment:'У агента отдельная очередь запросов. Нагрузка на соседние сервисы не влияет на время ответа.'};
   }
   return r;
@@ -21,6 +23,10 @@ function initial(id){
 function record(id){
   const r=db[id]??=initial(id);
   r.decisions??={};
+  // Only backfill the original bundled scenario, never an owner's actual proposal.
+  if(id===agents[6].id&&r.submittedAt==='2026-12-20T09:00:00+03:00'&&r.guards.g1?.assigned===false&&r.guards.g1.comment==null){
+    r.guards.g1.comment=exampleReason;
+  }
   return r;
 }
 const requestedRole=new URLSearchParams(location.search).get('role');
@@ -100,10 +106,12 @@ function settings(open){
   if(open)$('#settings .chosen').focus({preventScroll:true});
 }
 function route(a,nextRole=role,keepScroll=false,replace=false){
+  if($('#guardComment').open)$('#guardComment').close();
   if(drawer)closeDrawer();
   if($('#modal').open)hideModal();
   if(role!==nextRole){filter.stage='';role=nextRole}
   const url=new URL(location.href);
+  url.searchParams.delete('panel');
   if(isRM())url.searchParams.set('role','rm');else url.searchParams.delete('role');
   url.hash=a?.id||'';
   history[replace?'replaceState':'pushState'](null,'',url);
@@ -366,6 +374,50 @@ function guardValue(g,p){
   return {assigned:p?.assigned??g.assigned,direction:p?.direction||g.direction,deadline:p?.deadline??g.deadline,...(p?.comment?{comment:p.comment}:{})};
 }
 const guardChanged=(g,v)=>v.assigned!==g.assigned||(v.assigned&&(v.direction!==g.direction||v.deadline!==g.deadline));
+const turningOff=(g,v)=>g.assigned&&v?.assigned===false;
+const missingReasons=guards=>guardDefs.filter(g=>turningOff(g,guards[g.id])&&!guards[g.id].comment?.trim());
+function reasonInput(g,v){
+  const text=v.comment||'';
+  return `<div class="guardReason">
+    <label class="field" for="why-${g.id}">Причина отключения <span aria-hidden="true">*</span></label>
+    <div class="textBlock"><textarea required id="why-${g.id}" data-reason="${g.id}"
+      aria-describedby="error-${g.id}" maxlength="2000" rows="2"
+      placeholder="Например, число повторных вызовов уже ограничено на платформе.">${esc(text)}</textarea>
+      <span class="counter">${text.length}/2000</span></div>
+    <p id="error-${g.id}" class="error" role="alert" hidden>Объясните, почему этот Guardrail можно отключить.</p>
+  </div>`;
+}
+function showMissingReasons(){
+  const missing=missingReasons(form.guards);
+  for(const g of missing){
+    $('#why-'+g.id).setAttribute('aria-invalid','true');
+    $('#error-'+g.id).hidden=false;
+  }
+  if(missing.length)$('#why-'+missing[0].id).focus();
+  return missing.length>0;
+}
+function commentButton(id){
+  const g=guardDefs.find(x=>x.id===id);
+  if(!g||!rec().guards[id]?.comment?.trim())return '';
+  return btn('guardComment',icon('comment'),'commentIcon',id,
+    `aria-label="Комментарий владельца к Guardrail «${esc(g.title)}»" aria-haspopup="dialog" aria-controls="guardComment" data-tip="Посмотреть комментарий"`);
+}
+function showGuardComment(id){
+  const g=guardDefs.find(x=>x.id===id),p=rec().guards[id];
+  if(!g||!p?.comment?.trim())return;
+  const panel=$('#guardComment');
+  panel.innerHTML=`<button type="button" class="dismiss" data-act="closeComment" aria-label="Закрыть комментарий" autofocus>${icon('x')}</button>
+    <div class="dTitle"><div class="overline">Guardrails ${closed(rec())?'':arb()}</div>
+    <h1 id="reasonTitle">${esc(g.title)}</h1></div>
+    <div class="commentBody">
+      <h2>${turningOff(g,p)?'Причина отключения':'Комментарий владельца'}</h2>
+      <div class="flex author"><b class="avatar">${users.owner.initials}</b>
+        <div><b>${users.owner.name}</b><small>${users.owner.role}</small></div>
+      </div>
+      <p class="read" id="reasonBody">${esc(p.comment)}</p>
+    </div>`;
+  panel.showModal();
+}
 const sameOwners=arr=>arr.length===defaultOwners.length&&defaultOwners.every(x=>arr.includes(x));
 const dateText=s=>s?s.split('-').reverse().join('.'):'Дата не указана';
 const guardText=v=>v.assigned?'Назначен · '+v.direction+' · '+dateText(v.deadline):'Не назначен';
@@ -390,7 +442,7 @@ function guardCard(g,editing){
   const hint=changed?`Сейчас — ${guardText(g)}\nПредложение — ${guardText(v)}`:'';
   const mark=changed?(g.recommended?badge(ai(),'blue','tiny iconOnly'):'')+arb():g.recommended?recommend():'';
   const status=editing?btn('toggleGuard','<i></i>','switch',g.id,`role="switch" aria-checked="${v.assigned}" aria-label="${g.title}"`):
-    `<span ${hint?`data-tip="${esc(hint)}" tabindex="0"`:''}>${badge((v.assigned?icon('clock'):'')+label,v.assigned?'blue':'gray','tiny')}</span>`;
+    `<span class="guardStatus">${commentButton(g.id)}<span ${hint?`data-tip="${esc(hint)}" tabindex="0"`:''}>${badge((v.assigned?icon('clock'):'')+label,v.assigned?'blue':'gray','tiny')}</span></span>`;
   const details=`<div class="guardSettings">
       <div><b>Направление</b><div class="directions">${directions.map(d=>btn('direction',d,'chip '+(v.direction===d?'picked':''),g.id+'|'+d,`aria-pressed="${v.direction===d}" ${v.assigned?'':'disabled'}`)).join('')}</div></div>
       <label>Плановая дата внедрения<input type="date" aria-label="Плановая дата внедрения · ${g.title}" data-guard="${g.id}" value="${esc(v.deadline)}" ${v.assigned?'':'disabled'}></label>
@@ -399,9 +451,8 @@ function guardCard(g,editing){
   return `<section class="guard">
     <div class="guardTop"><div class="flex wrap"><h3>${g.title}</h3>${mark}</div>${status}</div>
     <p>${g.desc}</p>
-    ${editing?details:v.assigned?tags:''}
+    ${editing?(turningOff(g,v)?reasonInput(g,v):details):v.assigned?tags:''}
     ${!editing&&pending&&isRM()?`<p class="original">Сейчас — ${guardText(g)}</p>`:''}
-    ${!editing&&p?.comment?escText(p.comment):''}
     ${!editing&&p?decision(g.id):''}
   </section>`;
 }
@@ -412,10 +463,14 @@ function guardDrawer(_,editing){
 }
 function saveGuards(){
   if(!form.owners.length){$('#ownerError').hidden=false;$('#pickPeople').focus();return}
+  if(showMissingReasons())return;
   const r=rec();r.guards={};
   for(const g of guardDefs){
     const v=form.guards[g.id];
-    if(guardChanged(g,v))r.guards[g.id]={...v,deadline:v.assigned?v.deadline:''};
+    if(!guardChanged(g,v))continue;
+    const saved={assigned:v.assigned,direction:v.direction,deadline:v.assigned?v.deadline:''};
+    if(turningOff(g,v))saved.comment=v.comment.trim();
+    r.guards[g.id]=saved;
   }
   r.ownerProposal=sameOwners(form.owners)?null:[...form.owners];
   saveDraft('Изменения Guardrails сохранены');
@@ -461,9 +516,9 @@ function items(){
 }
 function itemCards(decide=false){
   return items().map(({key,title,from,to,comment})=>`<div class="proposal">
-    <h3>${title}</h3>
+    <h3>${title}${key.startsWith('g')?commentButton(key):''}</h3>
     ${key[0]==='r'&&!closed(rec())?compare(from,to):`<p>${esc(from)} → ${esc(to)}</p>`}
-    ${comment?escText(comment):''}
+    ${comment&&!key.startsWith('g')?escText(comment):''}
     ${decide?decision(key):''}
   </div>`).join('');
 }
@@ -487,6 +542,10 @@ function detailsDrawer(){
 }
 function submit(){
   if(!drafting())return;
+  // Previously saved drafts may predate the required comment.
+  if(missingReasons(rec().guards).length){
+    openDrawer('guards');edit();showMissingReasons();return;
+  }
   if(!count(rec()))return overlay('Пока нет предложений','Откройте нужный риск, Guardrails или меры и сохраните изменения. После этого их можно будет отправить на согласование.','Выбрать риск',()=>{hideModal();$('#risks').scrollIntoView({block:'start'})},'Закрыть');
   overlay('Отправить на согласование?',`<p>Риск-менеджер рассмотрит каждый пункт отдельно. После отправки изменить предложения уже не получится.</p>${itemCards()}`,
     'Отправить',()=>{
@@ -566,6 +625,8 @@ function pickMenu(id,trigger,force){
   if(open)menu.querySelector('[aria-selected="true"],button,input')?.focus({preventScroll:true});
 }
 function perform(action,v,el){
+  if(action==='guardComment')return showGuardComment(v);
+  if(action==='closeComment')return $('#guardComment').close();
   if($('#modal').open&&!['confirm','hideModal'].includes(action))hideModal();
   switch(action){
     case 'confirm':return confirmAction?.();
@@ -614,9 +675,11 @@ function perform(action,v,el){
       delete rec().risks[drawer.i];hideModal();saveDraft('Предложение удалено');
     });
     case 'pickPeople':return pickMenu('#people','#pickPeople');
-    case 'toggleGuard':
+    case 'toggleGuard':{
       form.guards[v].assigned=!form.guards[v].assigned;draw(true);
+      if($('#why-'+v))return $('#why-'+v).focus();
       return $('[data-act="toggleGuard"][data-value="'+v+'"]').focus({preventScroll:true});
+    }
     case 'direction':{
       const [id,d]=v.split('|');form.guards[id].direction=d;draw(true);
       return $('[data-act="direction"][data-value="'+v+'"]').focus({preventScroll:true});
@@ -636,6 +699,7 @@ function perform(action,v,el){
 document.addEventListener('click',e=>{
   const t=e.target,el=t.closest('[data-act]'),action=el?.dataset.act;
   $('#tip').hidden=true;
+  if(t===$('#guardComment')&&e.clientX<t.getBoundingClientRect().left)return t.close();
   if(action!=='settings'&&!t.closest('#settings')||t.closest('#settings button'))settings(false);
   if(!t.closest('.selector'))pickMenu('#options','#levelPick',false);
   if(!t.closest('.people'))pickMenu('#people','#pickPeople',false);
@@ -649,6 +713,14 @@ document.addEventListener('input',e=>{
   if(el.id==='query'){filter.q=el.value;rows();return}
   if(!form||el.tagName!=='TEXTAREA')return;
   if(el.id==='comment')form.comment=el.value;
+  else if(drawer.kind==='guards'&&el.dataset.reason){
+    const id=el.dataset.reason;
+    form.guards[id].comment=el.value;
+    if(el.value.trim()){
+      el.removeAttribute('aria-invalid');
+      $('#error-'+id).hidden=true;
+    }
+  }
   else if(drawer.kind==='measures'){
     const [id,k]=el.id.split('-');form[id][k]=el.value;
   }
@@ -670,7 +742,7 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if($('#modal').open)return;
+  if($('#modal').open||$('#guardComment').open)return;
   if(e.key==='Escape'){
     if(!$('#tip').hidden){$('#tip').hidden=true;return}
     if(!$('#settings').hidden){settings(false);return $(drawer?'#drawerGear':'#gear').focus()}
@@ -715,4 +787,5 @@ window.addEventListener('popstate',()=>{
   route(next,nextRole,false,true);
 });
 renderShell();render();
+if(active&&new URLSearchParams(location.search).get('panel')==='guards')openDrawer('guards');
 })();

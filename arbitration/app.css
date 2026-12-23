@@ -258,6 +258,18 @@ input[type="checkbox"]{accent-color:#09a984;width:18px;height:18px}
 .guard,.proposal{background:var(--fog);border-radius:16px;padding:16px;margin-bottom:4px}
 .guardTop{align-items:flex-start}
 .guardTop>span{display:inline-flex}
+.guardStatus{align-items:center;gap:8px;flex-shrink:0}
+.commentIcon{position:relative;width:22px;height:22px;border-radius:50%;background:#dfedff;color:#1771d8;flex:none;vertical-align:middle}
+.commentIcon:before{content:'';position:absolute;inset:-5px;border-radius:50%}
+.commentIcon .ico{width:15px;height:15px}
+.commentIcon:hover,.commentIcon:focus-visible{background:#c9e2ff;color:#105bb4}
+.proposal h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.guardReason{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.guardReason .field{margin:0}
+.guardReason .field span{color:#d24440}
+.guardReason textarea{min-height:88px;padding:10px 12px 24px;font-size:14px;line-height:20px;resize:vertical;scroll-margin-block:16px}
+.guardReason textarea[aria-invalid=true]{border-color:#d24440;box-shadow:0 0 0 3px #d2444010}
+.guard .guardReason .error{margin:6px 0 0;color:#be3835}
 .guard p{margin:4px 0;max-width:530px;color:#7a8490}
 .guard p.original{color:#4b5867;font-size:13px;margin:12px 0 0}
 .guard .pill.gray{background:#e9edf0}
@@ -290,6 +302,25 @@ dialog .modalBody>p+p{margin-top:10px}
 dialog .modalBody>.link{margin:16px 0 0}
 dialog footer{padding:0 24px 24px}
 dialog footer .btn{font-size:14px;height:40px}
+#guardComment{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:min(500px,calc(100vw - 72px));height:100dvh;max-height:100dvh;max-width:100%;border-radius:24px 0 0 24px;overflow:visible;animation:open .18s ease-out}
+#guardComment::backdrop{background:#15171c30}
+#guardComment .dTitle{border-bottom:1px solid var(--line);padding-bottom:22px}
+#guardComment h1{font-size:24px;line-height:30px}
+.commentBody{padding:24px 32px 32px;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+.commentBody .author{margin:20px 0 12px;gap:10px}
+.commentBody .read{margin-top:0;font-size:15px;line-height:22px}
+@media(max-width:780px){
+  #guardComment .dismiss{left:-56px;right:auto;top:24px}
+  .commentBody{padding:20px}
+}
+@media(max-width:570px){
+  #guardComment{width:100%;border-radius:0}
+  #guardComment .dismiss{left:auto;top:14px;right:14px}
+  #guardComment h1{font-size:20px;line-height:26px}
+  .commentBody{padding:16px}
+  .guardTop:has(.commentIcon)>.flex{gap:4px}
+  .guardTop:has(.commentIcon) h3{overflow-wrap:anywhere}
+}
 @media(min-width:1500px){#drawer{width:clamp(720px,48vw,840px)}}
 @media(max-width:1260px){
   #app{width:calc(100% - 64px)}
