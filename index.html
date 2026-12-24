@@ -491,7 +491,7 @@ const evCount=n=>plural(n,'событие','события','событий');
 const chevron=open=>ic('chevron','chev '+(open?'up':''));
 const hasDetails=e=>!!e.changes?.length;
 const detailKey=e=>'changes-'+e.id;
-const riskObject=e=>!!e.object&&!['all','rating'].includes(e.risk)&&!e.request&&e.type!=='launch';
+const riskObject=e=>!!e.object&&!['all','rating'].includes(e.risk)&&!e.request&&!['launch','assessment'].includes(e.type);
 const groupKey=e=>'risk-group-'+e.id;
 function levelTag(v){
  const symbol=['Низкий','Средний','Высокий','Очень высокий'].includes(v)?' severity severity-'+riskColors[v]:'';
@@ -533,6 +533,8 @@ function eventExtra(e){
  const label=e.object||(edits?'Внесённые изменения':group);
  let result='';
  if(e.request){
+  result='<div class="event-context fixed"><strong>'+esc(group)+'</strong></div>';
+ }else if(e.type==='assessment'){
   result='<div class="event-context fixed"><strong>'+esc(group)+'</strong></div>';
  }else if(e.type==='launch'){
   result='<div class="event-context fixed"><strong>'+esc(group)+'</strong><div class="launch-source">'+esc(e.object||'Данные оценки')+'</div></div>';
