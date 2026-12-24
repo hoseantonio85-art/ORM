@@ -274,6 +274,7 @@ const cardEdited=E('10.11.2026','09:38','assess','owner','edit','Редакти�
 const initialRating=E('10.11.2026','09:21','assess','sys','rating','Оценка уровня существенности','rating',{initial:'Средний'});
 const cyberAdded=E('10.11.2026','10:06','assess','cyber','add','Добавление риска','cyber',{object:'Утечка или компрометация персональных данных клиентов'});
 const cyberRemoved=E('10.11.2026','10:09','assess','cyber','remove','Удаление риска','cyber',{object:'Несанкционированный доступ подрядчика к данным клиентов после завершения договора'});
+// Assessment history records only measure links and unlinks. The measure service owns field edits.
 const cyberMeasure=E('10.11.2026','10:12','assess','cyber','add','Добавление меры','cyber',{object:'Проверка прав доступа к персональным данным клиентов'});
 const cyberEdited=E('10.11.2026','10:02','assess','cyber','edit','Изменение риска','cyber',{object:'Несанкционированный доступ к данным',changes:[
  c('Описание риска','Доступ к внутренним данным.','Доступ к персональным данным при обмене между сервисами.'),
@@ -341,7 +342,6 @@ const fullOnly=[
  E('11.11.2026','09:30','assess','owner','send','Запрос оценки в ДМиК','rep',{request:'DMK-2451'}),
  E('11.11.2026','15:02','assess','owner','edit','Изменение риска','cyber',{object:cyberAdded.object,changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
  E('11.11.2026','15:10','assess','owner','add','Добавление меры','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
- E('12.11.2026','10:04','assess','owner','edit','Изменение меры','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
  E('12.11.2026','14:22','assess','sys','receive','Получен ответ от ДМиК','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
  E('12.11.2026','14:40','assess','dm','edit','Изменение риска','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Уровень риска','Средний','Низкий','tag')]}),
  E('12.11.2026','15:10','assess','owner','riskStatus','Завершение оценки группы','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
@@ -350,7 +350,6 @@ const fullOnly=[
  E('14.11.2026','13:08','assess','sys','status','Возврат оценки на доработку','all',{transition:['approve','assess'],transitionKind:'stage'}),
  E('14.11.2026','13:09','assess','sys','riskStatus','Возврат группы на доработку','op',{transition:['Готово','Оценка'],transitionKind:'tag'}),
  E('15.11.2026','09:16','assess','owner','edit','Изменение риска','op',{object:'Ошибки классификации заявок',changes:[c('Потенциальные потери','1 000 000 ₽','800 000 ₽'),c('Вероятность','35%','28%')]}),
- E('15.11.2026','09:23','assess','owner','edit','Изменение меры','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','25.11.2026','22.11.2026')]}),
  E('15.11.2026','09:27','assess','owner','riskStatus','Повторное завершение оценки','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
  E('15.11.2026','09:28','ready','sys','status','Изменение статуса оценки','all',{transition:['assess','ready'],transitionKind:'stage'}),
  E('15.11.2026','09:30','approve','owner','status','Повторно на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
