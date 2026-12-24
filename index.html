@@ -119,12 +119,6 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .event-group{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:500;line-height:19px;color:#606b75}
 .event-group .icon{color:#78838c;width:15px;height:15px}
 .event-group+.event-context{margin-top:5px}
-.recalc-preview,.change-rows .recalculation h4{display:flex;align-items:center;gap:6px;color:#596773}
-.recalc-preview{font-weight:400;font-size:12px;line-height:18px;margin-top:2px}
-.recalc-preview .icon,.recalculation h4 .icon{color:#7667c7}
-.change-rows .recalculation h4{padding:10px 0 8px;font-size:12px;line-height:18px;font-weight:600}
-.change-rows .recalculation .change{align-items:center}
-.change-rows .recalculation .arrow{margin-top:0}
 .context-toggle{display:flex;align-items:center;width:100%;text-align:left;gap:14px;border-radius:10px}
 .context-toggle:hover{background:#edf0f2}
 .context-toggle .chev{margin-left:auto;flex-shrink:0;stroke-width:2}
@@ -139,9 +133,6 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .change-rows h4{margin:0;padding:11px 0 9px;font-size:13px;font-weight:600;border-bottom:1px solid #e6eaed}
 .change-rows h4:not(:first-child){border-top:1px solid #e6eaed}
 .change-rows .change{grid-template-columns:minmax(0,.84fr) minmax(0,1fr) 14px minmax(0,1fr);font-size:13px;gap:8px;line-height:19px;border-color:#e7eaed}
-@media(min-width:571px){
- .change-rows:has(.recalculation) .change{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr) 14px minmax(0,1fr)}
-}
 .change-rows .old{color:#727c85}.change-rows .new{color:var(--ink)}.change-rows ul{padding:0 0 0 15px;margin:0}.change-rows li+li{margin-top:5px}
 .change-rows .badge{white-space:normal}
 .stage-block .event-context{margin-left:0}
@@ -264,16 +255,11 @@ const risks={all:'Карточка оценки',op:'Операционные р
 const stages={assess:'Оценка',ready:'Готово',approve:'На согласовании',decision:'Ожидает решения',approved:'Согласовано',closed:'Закрыто'};
 const stageColors={assess:'blue',ready:'green',approve:'blue',decision:'blue',approved:'green',closed:'grey'};
 const riskColors={'Низкий риск':'grey','Средний риск':'yellow','Высокий риск':'red','Очень высокий риск':'red','Низкий':'grey','Средний':'yellow','Высокий':'red','Очень высокий':'red','Оценка':'blue','Готово':'green','Исполнение':'blue','Отправлено':'blue','Согласовано':'green','Отклонено':'red','Исключено':'red','В работе':'blue'};
-const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',exclude:'Исключение группы',restore:'Восстановление группы',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',rating:'Изменение существенности',version:'Версия'};
+const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',exclude:'Исключение группы',restore:'Восстановление группы',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',groupLevel:'Изменение уровня группы',rating:'Изменение существенности',version:'Версия'};
 const badge=(label,color='grey',cl='')=>'<span class="badge b-'+color+' '+cl+'">'+esc(label)+'</span>';
 const stageTag=(s,cl='')=>badge(stages[s]||s,stageColors[s]||'grey',cl);
 const riskTag=v=>badge(v,riskColors[v]||'grey');
 const c=(label,before,after,kind='text')=>({label,before,after,kind});
-// The source supplies linked recalculations. Never infer them from timestamps or matching levels.
-const effectLabels={group:'Уровень группы',rating:'Уровень существенности оценки'};
-const levelEffect=(scope,before,after)=>({...c(effectLabels[scope],before,after,'tag'),scope});
-const hasEffects=e=>!!e.effects?.length;
-const affectsRating=e=>!!e.effects?.some(x=>x.scope==='rating');
 let sequence=0;
 function E(day,time,stage,actor,type,title,risk='all',extra={}){return {id:'e'+(++sequence),day,time,stage,actor,type,title,risk,...extra};}
 // Each entry is one real business action. The creation workflow itself is not an audit trail.
@@ -312,17 +298,26 @@ const opRiskRemoved=E('11.11.2026','10:22','assess','owner','remove','Удале
 const legalRiskEdit=E('11.11.2026','14:36','assess','owner','edit','Изменение риска','law',{object:'Нарушение требований к обработке персональных данных',changes:[
  c('Описание риска','Требуется проверка документации.','Необходимо проверить состав передаваемых персональных данных и основания их обработки.')
 ]});
-// The group and the overall rating both changed in the same save.
+// Each entry has its own timestamp, actor and identity. The originating edit links
+// the two Oracle records to the risk for search, independently of chronology.
 const cyberEscalated=E('12.11.2026','09:38','assess','cyber','edit','Изменение риска','cyber',{
  object:cyberEdited.object,
- changes:[c('Уровень риска','Средний','Высокий','tag')],
- effects:[levelEffect('group','Средний','Высокий'),levelEffect('rating','Средний','Высокий')]
+ changes:[c('Вероятность','10%','35%'),c('Уровень риска','Средний','Высокий','tag')]
 });
-// The overall rating is already high. Only this group's level changed as a result.
-const opEdit3=E('12.11.2026','09:40','assess','owner','edit','Изменение риска','op',{object:'Ошибки при передаче данных',changes:[
+const cyberGroupLevel=E('12.11.2026','09:39','assess','oracle','groupLevel','Пересчёт уровня группы рисков','cyber',{
+ origin:cyberEscalated,transition:['Средний','Высокий'],transitionKind:'tag'
+});
+const cyberRating=E('12.11.2026','09:40','assess','oracle','rating','Пересчёт уровня существенности оценки','rating',{
+ origin:cyberEscalated,transition:['Средний','Высокий'],transitionKind:'tag'
+});
+// A later edit to an operational risk changes just the group level.
+const opEdit3=E('12.11.2026','09:42','assess','owner','edit','Изменение риска','op',{object:'Ошибки при передаче данных',changes:[
  c('Уровень риска','Средний','Высокий','tag'),
  c('Описание риска','Ошибки передачи данных.','Потеря или искажение данных при обмене между системами.')
-],effects:[levelEffect('group','Средний','Высокий')]});
+]});
+const opGroupLevel=E('12.11.2026','09:43','assess','oracle','groupLevel','Пересчёт уровня группы рисков','op',{
+ origin:opEdit3,transition:['Средний','Высокий'],transitionKind:'tag'
+});
 const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получен ответ из АС ПО','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
 const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','Завершение оценки группы','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
 const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','Завершение оценки группы','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
@@ -377,7 +372,7 @@ const priorEvents=[
 const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
 const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))||Number(a.id.slice(1))-Number(b.id.slice(1)));
 const shortEvents=[createAssessment,initialRating,repExcluded,cardEdited,cyberEdited,outsourceExcluded,conductExcluded,legalSent,opEdit1,measureAdded];
-const coreEvents=[...shortEvents,cyberAdded,cyberRemoved,cyberMeasure,opEdit2,opRiskAdded,opRiskRemoved,legalRiskEdit,cyberEscalated,opEdit3,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
+const coreEvents=[...shortEvents,cyberAdded,cyberRemoved,cyberMeasure,opEdit2,opRiskAdded,opRiskRemoved,legalRiskEdit,cyberEscalated,cyberGroupLevel,cyberRating,opEdit3,opGroupLevel,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
 const sizes={
  small:{events:chronological(shortEvents),caption:'Создание и первые изменения'},
  medium:{events:chronological([...coreEvents,approvedByPartner,awaitingDecision]),caption:'Изменения и запросы'},
@@ -402,11 +397,10 @@ function adaptEvent(e){
   if(e.type==='create'&&state.phase!=='2')delete out.link;
   else out.link={...e.link,label:e.link.version===1?'Создана на основе '+record().priorId:'Новая оценка '+record().id};
  }
- for(const key of ['changes','effects']){
-  if(!out[key])continue;
-  const valid=out.type==='edit'?out[key].filter(x=>hasValue(x.before)&&hasValue(x.after)&&x.before!==x.after):[];
-  if(valid.length)out[key]=valid;
-  else delete out[key];
+ if(out.changes){
+  const valid=out.type==='edit'?out.changes.filter(x=>hasValue(x.before)&&hasValue(x.after)&&x.before!==x.after):[];
+  if(valid.length)out.changes=valid;
+  else delete out.changes;
  }
  if(['create','add','remove','exclude','restore','file','process','failure'].includes(out.type))delete out.transition;
  return out;
@@ -473,18 +467,18 @@ function getStageBlocks(events){
 }
 function matches(e){
  const actor=actors[e.actor];
- const automatic=actor.source==='system'||hasEffects(e);
- const rating=affectsRating(e);
- if(state.quick==='data'&&!['create','add','edit','remove','exclude','restore','rating','file'].includes(e.type))return false;
+ if(state.quick==='data'&&!['create','add','edit','remove','exclude','restore','rating','groupLevel','file'].includes(e.type))return false;
  if(state.quick==='status'&&!['create','status','riskStatus'].includes(e.type))return false;
- if(state.quick==='system'&&!automatic)return false;
+ if(state.quick==='system'&&actor.source!=='system')return false;
  if(state.quick==='requests'&&!['send','receive'].includes(e.type))return false;
- if(state.source!=='all'&&actor.source!==state.source&&!(state.source==='system'&&automatic))return false;
- if(state.risk!=='all'&&e.risk!==(state.risk==='card'?'all':state.risk)&&!(rating&&['rating','card'].includes(state.risk)))return false;
- if(state.type!=='all'&&e.type!==state.type&&!(rating&&state.type==='rating'))return false;
+ if(state.source!=='all'&&actor.source!==state.source)return false;
+ if(state.risk==='card'&&!['all','rating'].includes(e.risk))return false;
+ if(!['all','card'].includes(state.risk)&&e.risk!==state.risk&&e.origin?.risk!==state.risk)return false;
+ if(state.type!=='all'&&e.type!==state.type)return false;
  if(state.query.trim()){
-  const fields=[...(e.changes||[]),...(e.effects||[])].flatMap(x=>[x.section,x.label,x.before,x.after]);
-  const hay=[e.title,typeLabels[e.type],e.day,e.time,actor.name,risks[e.risk],stages[e.stage],e.object,e.request,e.comment,e.outcome,e.link?.label,e.initial,...(e.transition||[]).map(v=>stages[v]||v),...fields,hasEffects(e)?effectSummary(e):'',rating?typeLabels.rating:''].join(' ').toLowerCase();
+  const fields=(e.changes||[]).flatMap(x=>[x.section,x.label,x.before,x.after]);
+  const origin=e.origin?[risks[e.origin.risk],e.origin.object,'Уровень риска',e.type==='groupLevel'?'Уровень группы':'Уровень существенности оценки']:[];
+  const hay=[e.title,typeLabels[e.type],e.day,e.time,actor.name,risks[e.risk],stages[e.stage],e.object,e.request,e.comment,e.outcome,e.link?.label,e.initial,...(e.transition||[]).map(v=>stages[v]||v),...fields,...origin].join(' ').toLowerCase();
   if(!hay.includes(state.query.toLowerCase().trim()))return false;
  }
  return true;
@@ -493,7 +487,7 @@ function filteredEvents(){return sortDescending(currentEvents().filter(matches))
 function plural(n,a,b,c){let m=n%100,k=n%10;return n+' '+(m>=11&&m<=14?c:k===1?a:k>=2&&k<=4?b:c)}
 const evCount=n=>plural(n,'событие','события','событий');
 const chevron=open=>ic('chevron','chev '+(open?'up':''));
-const hasDetails=e=>!!e.changes?.length||hasEffects(e);
+const hasDetails=e=>!!e.changes?.length;
 const detailKey=e=>'changes-'+e.id;
 function levelTag(v){
  const symbol=['Низкий','Средний','Высокий','Очень высокий'].includes(v)?' severity severity-'+riskColors[v]:'';
@@ -515,25 +509,19 @@ function eventState(e){
  else if(e.initial)content=levelTag(e.initial);
  else if(e.transitionKind!=='request')content=transitionTags(e);
  if(!content)return '';
- const kind=e.type==='rating'?'Уровень существенности':e.type==='riskStatus'?'Статус группы':'Статус оценки';
+ const kind=e.type==='rating'?'Уровень существенности оценки':e.type==='groupLevel'?'Уровень группы рисков':e.type==='riskStatus'?'Статус группы':'Статус оценки';
  return '<span class="meta-transition" title="'+kind+'"><span class="sr-only">'+kind+' </span>'+content+'</span>';
-}
-function effectSummary(e){
- const targets=e.effects.map(x=>x.scope==='rating'?'существенность оценки':x.label.toLowerCase());
- return actors.sys.name+' автоматически пересчитал '+targets.join(' и ');
 }
 function changeRow(x){
  return '<div class="change"><span>'+esc(x.label)+'</span><div class="old"><span class="sr-only">Было </span>'+displayValue(x.before,x.kind)+'</div>'+ic('arrow','s arrow')+'<div class="new"><span class="sr-only">Стало </span>'+displayValue(x.after,x.kind)+'</div></div>';
 }
 function changeRows(e){
  let section='';
- const edits=(e.changes||[]).map(x=>{
+ return (e.changes||[]).map(x=>{
   const heading=x.section&&x.section!==section?'<h4>'+esc(x.section)+'</h4>':'';
   section=x.section;
   return heading+changeRow(x);
  }).join('');
- const effects=hasEffects(e)?'<div class="recalculation"><h4>'+ic('sparkles','s')+esc(actors.sys.name)+' пересчитал автоматически</h4>'+e.effects.map(changeRow).join('')+'</div>':'';
- return edits+effects;
 }
 function eventExtra(e){
  const group=e.risk!=='all'&&e.risk!=='rating'?risks[e.risk]:'';
@@ -549,8 +537,7 @@ function eventExtra(e){
  }else if(label){
   // Group is a separate, static line. Only the specific object controls the comparison.
   const scope=group&&e.object?'<div class="event-group" id="group-'+e.id+'">'+ic('layers','s')+'<span>'+esc(group)+'</span></div>':'';
-  const hint=hasEffects(e)&&!open?'<span class="recalc-preview">'+ic('sparkles','s')+esc(effectSummary(e))+'</span>':'';
-  const heading='<span class="context-name"><strong>'+esc(label)+'</strong>'+hint+'</span>';
+  const heading='<span class="context-name"><strong>'+esc(label)+'</strong></span>';
   result=scope;
   if(edits){
    const described=scope?' aria-describedby="group-'+e.id+'"':'';
@@ -564,7 +551,8 @@ function eventExtra(e){
 }
 function marker(e){
  const auto=e.actor==='oracle'||e.type==='rating';
- return '<span aria-hidden="true" class="mark'+(auto?' purple':'')+'">'+ic(auto?'sparkles':'tag')+'</span>';
+ const hint=e.actor==='oracle'?' title="Оракул · ИИ-агент"':'';
+ return '<span aria-hidden="true"'+hint+' class="mark'+(auto?' purple':'')+'">'+ic(auto?'sparkles':'tag')+'</span>';
 }
 function renderEvent(e){
  const a=actors[e.actor], dateIso=e.day.split('.').reverse().join('-')+'T'+e.time;
