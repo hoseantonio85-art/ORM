@@ -104,10 +104,9 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .event-meta{font-size:12px;line-height:18px;color:#71797e;min-height:24px;margin-bottom:4px}
 .event-meta time{word-spacing:1px}
 .event-title{font-size:14px;line-height:21px;overflow-wrap:anywhere}
-.event-title b{font-weight:650;margin-right:2px}
-.event-title .action-title{font-weight:500}
-.event[data-type=add] .action-title{color:#08785d;font-weight:600}
-.event[data-type=remove] .action-title,.event[data-type=failure] .action-title{color:#b03e38;font-weight:600}
+.event-title b,.event-title .action-title{font-weight:600;color:var(--ink)}
+.event-title .action-verb{color:#767e85;font-weight:400;margin:0 4px;white-space:nowrap}
+.scroll:focus-visible{outline:2px solid #008c7326;outline-offset:-2px}
 .event .badge{font-size:12px;color:#25333a;padding:3px 9px;font-weight:400}
 .event .b-blue{background:#d7edff}.event .b-green{background:#d2f7ec}
 .event .severity:before{content:"";display:inline-block;width:7px;height:7px;background:#9ca7ad;border-radius:50%;margin-right:1px}
@@ -121,6 +120,7 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .context-toggle{display:flex;align-items:center;width:100%;text-align:left;gap:14px;border-radius:10px}
 .context-toggle:hover{background:#edf0f2}
 .context-toggle .chev{margin-left:auto;flex-shrink:0;stroke-width:2}
+.event[data-type=failure] .event-note{color:#b03e38}
 .event-note{font-size:13px;line-height:19px;color:#57626b;margin-top:7px;overflow-wrap:anywhere}
 .request-row,.history-link{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .request-row{margin-top:4px;font-size:13px}
@@ -261,96 +261,96 @@ const c=(label,before,after,kind='text')=>({label,before,after,kind});
 let sequence=0;
 function E(day,time,stage,actor,type,title,risk='all',extra={}){return {id:'e'+(++sequence),day,time,stage,actor,type,title,risk,...extra};}
 // Each entry is one real business action. The creation workflow itself is not an audit trail.
-const createAssessment=E('10.11.2026','09:20','assess','owner','create','создала оценку','all',{link:{label:'Создана на основе',version:1}});
-const repExcluded=E('10.11.2026','09:32','assess','owner','exclude','исключила группу из оценки','rep');
-const cardEdited=E('10.11.2026','09:38','assess','owner','edit','изменила параметры оценки','all',{changes:[
+const createAssessment=E('10.11.2026','09:20','assess','owner','create','Создать оценку','all',{link:{label:'Создана на основе',version:1}});
+const repExcluded=E('10.11.2026','09:32','assess','owner','exclude','Исключение группы из оценки','rep');
+const cardEdited=E('10.11.2026','09:38','assess','owner','edit','Редактирование оценки','all',{changes:[
  {...c('Подразделение','Управление клиентских решений','Розничный бизнес'),section:'Параметры оценки'},
  {...c('Участники оценки',['Кузнецова Мария Сергеевна'],['Кузнецова Мария Сергеевна','Соколов Дмитрий Олегович'],'list'),section:'Параметры оценки'},
  {...c('Планируемое количество клиентов','Более 1 млн','100–500 тыс.'),section:'Параметры реализации'},
  {...c('Файл','Описание процесса.docx','Описание процесса v2.docx'),section:'Вложения'}
 ]});
-const initialRating=E('10.11.2026','09:21','assess','sys','rating','определил уровень существенности','rating',{initial:'Средний'});
-const cyberAdded=E('10.11.2026','10:06','assess','cyber','add','добавил риск','cyber',{object:'Утечка или компрометация персональных данных клиентов'});
-const cyberRemoved=E('10.11.2026','10:09','assess','cyber','remove','удалил риск','cyber',{object:'Несанкционированный доступ подрядчика к данным клиентов после завершения договора'});
-const cyberMeasure=E('10.11.2026','10:12','assess','cyber','add','добавил меру','cyber',{object:'Проверка прав доступа к персональным данным клиентов'});
-const cyberEdited=E('10.11.2026','10:02','assess','cyber','edit','изменил риск','cyber',{object:'Несанкционированный доступ к данным',changes:[
+const initialRating=E('10.11.2026','09:21','assess','sys','rating','Оценка уровня существенности','rating',{initial:'Средний'});
+const cyberAdded=E('10.11.2026','10:06','assess','cyber','add','Добавление риска','cyber',{object:'Утечка или компрометация персональных данных клиентов'});
+const cyberRemoved=E('10.11.2026','10:09','assess','cyber','remove','Удаление риска','cyber',{object:'Несанкционированный доступ подрядчика к данным клиентов после завершения договора'});
+const cyberMeasure=E('10.11.2026','10:12','assess','cyber','add','Добавление меры','cyber',{object:'Проверка прав доступа к персональным данным клиентов'});
+const cyberEdited=E('10.11.2026','10:02','assess','cyber','edit','Изменение риска','cyber',{object:'Несанкционированный доступ к данным',changes:[
  c('Описание риска','Доступ к внутренним данным.','Доступ к персональным данным при обмене между сервисами.'),
  c('Уровень риска','Низкий','Средний','tag')
 ]});
-const outsourceExcluded=E('10.11.2026','10:15','assess','owner','exclude','исключила группу из оценки','outsource');
-const conductExcluded=E('10.11.2026','10:21','assess','owner','exclude','исключила группу из оценки','conduct',{comment:'Риск поведения неприменим к данному решению.'});
-const legalSent=E('10.11.2026','10:33','assess','owner','send','отправила запрос на оценку в ПД','law',{request:'PD-3624'});
-const opEdit1=E('10.11.2026','11:10','assess','owner','edit','изменила риск','op',{object:'Ошибки классификации заявок',changes:[
+const outsourceExcluded=E('10.11.2026','10:15','assess','owner','exclude','Исключение группы из оценки','outsource');
+const conductExcluded=E('10.11.2026','10:21','assess','owner','exclude','Исключение группы из оценки','conduct',{comment:'Риск поведения неприменим к данному решению.'});
+const legalSent=E('10.11.2026','10:33','assess','owner','send','Запрос оценки в ПД','law',{request:'PD-3624'});
+const opEdit1=E('10.11.2026','11:10','assess','owner','edit','Изменение риска','op',{object:'Ошибки классификации заявок',changes:[
  c('Описание риска','Ошибки автоматизированной обработки.','Ошибочная классификация заявки при неполных или противоречивых данных.'),
  c('Потенциальные потери','500 000 ₽','1 000 000 ₽'),
  c('Вероятность','20%','35%')
 ]});
-const measureAdded=E('11.11.2026','10:24','assess','owner','add','добавила меру','op',{object:'MSR-1042 · Контроль полноты данных'});
-const opEdit2=E('11.11.2026','10:12','assess','owner','edit','изменила риск','op',{object:'Нарушение сроков обработки',changes:[
+const measureAdded=E('11.11.2026','10:24','assess','owner','add','Добавление меры','op',{object:'MSR-1042 · Контроль полноты данных'});
+const opEdit2=E('11.11.2026','10:12','assess','owner','edit','Изменение риска','op',{object:'Нарушение сроков обработки',changes:[
  c('Вероятность','15%','25%'),
  c('Стратегия реагирования','Принятие','Снижение')
 ]});
 // Independent object-level operations inside one already existing group.
-const opRiskAdded=E('11.11.2026','10:18','assess','owner','add','добавила риск','op',{object:'Дублирование заявок при повторной отправке'});
-const opRiskRemoved=E('11.11.2026','10:22','assess','owner','remove','удалила риск','op',{object:'Нарушение сроков обработки'});
-const legalRiskEdit=E('11.11.2026','14:36','assess','owner','edit','изменила риск','law',{object:'Нарушение требований к обработке персональных данных',changes:[
+const opRiskAdded=E('11.11.2026','10:18','assess','owner','add','Добавление риска','op',{object:'Дублирование заявок при повторной отправке'});
+const opRiskRemoved=E('11.11.2026','10:22','assess','owner','remove','Удаление риска','op',{object:'Нарушение сроков обработки'});
+const legalRiskEdit=E('11.11.2026','14:36','assess','owner','edit','Изменение риска','law',{object:'Нарушение требований к обработке персональных данных',changes:[
  c('Описание риска','Требуется проверка документации.','Необходимо проверить состав передаваемых персональных данных и основания их обработки.')
 ]});
-const opEdit3=E('12.11.2026','09:40','assess','owner','edit','изменила риск','op',{object:'Ошибки при передаче данных',changes:[
+const opEdit3=E('12.11.2026','09:40','assess','owner','edit','Изменение риска','op',{object:'Ошибки при передаче данных',changes:[
  c('Уровень риска','Средний','Высокий','tag'),
  c('Описание риска','Ошибки передачи данных.','Потеря или искажение данных при обмене между системами.')
 ]});
-const ratingRecalculated=E('12.11.2026','09:41','assess','sys','rating','пересчитал уровень существенности','rating',{transition:['Средний','Высокий'],transitionKind:'tag'});
-const legalReceived=E('13.11.2026','10:24','assess','sys','receive','получил ответ из АС ПО','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
-const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','завершил оценку группы','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
-const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','завершила оценку группы','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
-const opReady=E('13.11.2026','11:40','assess','owner','riskStatus','завершила оценку группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
-const cardReady=E('13.11.2026','11:41','ready','sys','status','изменил статус оценки','all',{transition:['assess','ready'],transitionKind:'stage'});
-const approvalSent=E('13.11.2026','12:00','approve','owner','status','отправила оценку на согласование','all',{transition:['ready','approve'],transitionKind:'stage'});
-const approvedByPartner=E('14.11.2026','11:04','approve','rp','approval','согласовала оценку группы','op',{outcome:'Согласовано',comment:'Расчёт и предложенные меры приняты.'});
-const awaitingDecision=E('14.11.2026','11:20','decision','sys','status','изменил статус оценки','all',{transition:['approve','decision'],transitionKind:'stage'});
+const ratingRecalculated=E('12.11.2026','09:41','assess','sys','rating','Пересчёт уровня существенности','rating',{transition:['Средний','Высокий'],transitionKind:'tag'});
+const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получен ответ из АС ПО','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
+const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','Завершение оценки группы','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','Завершение оценки группы','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const opReady=E('13.11.2026','11:40','assess','owner','riskStatus','Завершение оценки группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
+const cardReady=E('13.11.2026','11:41','ready','sys','status','Изменение статуса оценки','all',{transition:['assess','ready'],transitionKind:'stage'});
+const approvalSent=E('13.11.2026','12:00','approve','owner','status','Отправить на согласование','all',{transition:['ready','approve'],transitionKind:'stage'});
+const approvedByPartner=E('14.11.2026','11:04','approve','rp','approval','Согласование оценки группы','op',{outcome:'Согласовано',comment:'Расчёт и предложенные меры приняты.'});
+const awaitingDecision=E('14.11.2026','11:20','decision','sys','status','Изменение статуса оценки','all',{transition:['approve','decision'],transitionKind:'stage'});
 
 // Longer scenario shows the same risk group restored and edited on later dates.
 const fullOnly=[
- E('10.11.2026','10:23','assess','owner','file','загрузила документ для оценки','law',{object:'Согласие на обработку данных.pdf'}),
- E('10.11.2026','10:24','assess','oracle','failure','не смог обработать документ','law',{object:'Согласие на обработку данных.pdf',comment:'Не удалось распознать текст документа.'}),
- E('10.11.2026','10:28','assess','owner','file','повторно загрузила документ','law',{object:'Согласие на обработку данных v2.pdf'}),
- E('10.11.2026','10:29','assess','oracle','process','обработал документ','law',{object:'Согласие на обработку данных v2.pdf'}),
- E('11.11.2026','09:35','assess','owner','restore','вернула группу в оценку','conduct'),
- E('11.11.2026','09:44','assess','owner','add','добавила риск по итогам чек-листа','conduct',{object:'Неполное информирование клиента об условиях услуги'}),
- E('11.11.2026','10:05','assess','owner','riskStatus','завершила оценку группы','conduct',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('11.11.2026','09:00','assess','owner','restore','вернула группу в оценку','rep',{comment:'После уточнения границ решения требуется оценка репутационных рисков.'}),
- E('11.11.2026','09:15','assess','owner','edit','изменила риск','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Описание риска','Отдельные жалобы клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
- E('11.11.2026','09:30','assess','owner','send','отправила запрос на оценку в ДМиК','rep',{request:'DMK-2451'}),
- E('11.11.2026','15:02','assess','owner','edit','изменила риск','cyber',{object:'Утечка персональных данных',changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
- E('11.11.2026','15:10','assess','owner','add','добавила меру','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
- E('12.11.2026','10:04','assess','owner','edit','изменила меру','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
- E('12.11.2026','14:22','assess','sys','receive','получил ответ от ДМиК','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
- E('12.11.2026','14:40','assess','dm','edit','изменила риск','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Уровень риска','Средний','Низкий','tag')]}),
- E('12.11.2026','15:10','assess','owner','riskStatus','завершила оценку группы','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('13.11.2026','09:05','assess','owner','remove','удалила меру','op',{object:'MSR-1021 · Ручная сверка',comment:'Мера дублирует автоматизированный контроль.'}),
- E('14.11.2026','13:07','approve','rp','approval','отклонила оценку группы','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь по операционному риску.'}),
- E('14.11.2026','13:08','assess','sys','status','вернул оценку на доработку','all',{transition:['approve','assess'],transitionKind:'stage'}),
- E('14.11.2026','13:09','assess','sys','riskStatus','вернул группу на доработку','op',{transition:['Готово','Оценка'],transitionKind:'tag'}),
- E('15.11.2026','09:16','assess','owner','edit','изменила риск','op',{object:'Ошибки классификации заявок',changes:[c('Потенциальные потери','1 000 000 ₽','800 000 ₽'),c('Вероятность','35%','28%')]}),
- E('15.11.2026','09:23','assess','owner','edit','изменила меру','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','25.11.2026','22.11.2026')]}),
- E('15.11.2026','09:27','assess','owner','riskStatus','повторно завершила оценку группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('15.11.2026','09:28','ready','sys','status','изменил статус оценки','all',{transition:['assess','ready'],transitionKind:'stage'}),
- E('15.11.2026','09:30','approve','owner','status','повторно отправила оценку на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
- E('15.11.2026','11:04','approve','rp','approval','согласовала оценку группы','op',{outcome:'Согласовано',comment:'Уточнённый расчёт принят.'}),
- E('15.11.2026','11:20','decision','sys','status','изменил статус оценки','all',{transition:['approve','decision'],transitionKind:'stage'}),
- E('15.11.2026','11:42','decision','owner','file','загрузила документ с решением','all',{object:'Решение об оценке рисков.pdf'}),
- E('15.11.2026','11:44','approved','sys','status','зафиксировал согласование оценки','all',{transition:['decision','approved'],transitionKind:'stage'}),
- E('20.11.2026','16:01','approved','owner','add','добавила комментарий','all',{comment:'Решение заменяется обновлённой оценкой.'}),
- E('20.11.2026','16:03','closed','owner','status','закрыла решение','all',{transition:['approved','closed'],transitionKind:'stage',comment:'Оценка закрыта в связи с изменением границ решения.'})
+ E('10.11.2026','10:23','assess','owner','file','Загрузка документа','law',{object:'Согласие на обработку данных.pdf'}),
+ E('10.11.2026','10:24','assess','oracle','failure','Обработка документа','law',{object:'Согласие на обработку данных.pdf',comment:'Ошибка обработки. Не удалось распознать текст документа.'}),
+ E('10.11.2026','10:28','assess','owner','file','Повторная загрузка документа','law',{object:'Согласие на обработку данных v2.pdf'}),
+ E('10.11.2026','10:29','assess','oracle','process','Обработка документа','law',{object:'Согласие на обработку данных v2.pdf'}),
+ E('11.11.2026','09:35','assess','owner','restore','Возврат группы в оценку','conduct'),
+ E('11.11.2026','09:44','assess','owner','add','Добавление риска по чек-листу','conduct',{object:'Неполное информирование клиента об условиях услуги'}),
+ E('11.11.2026','10:05','assess','owner','riskStatus','Завершение оценки группы','conduct',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('11.11.2026','09:00','assess','owner','restore','Возврат группы в оценку','rep',{comment:'После уточнения границ решения требуется оценка репутационных рисков.'}),
+ E('11.11.2026','09:15','assess','owner','edit','Изменение риска','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Описание риска','Отдельные жалобы клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
+ E('11.11.2026','09:30','assess','owner','send','Запрос оценки в ДМиК','rep',{request:'DMK-2451'}),
+ E('11.11.2026','15:02','assess','owner','edit','Изменение риска','cyber',{object:'Утечка персональных данных',changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
+ E('11.11.2026','15:10','assess','owner','add','Добавление меры','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
+ E('12.11.2026','10:04','assess','owner','edit','Изменение меры','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','30.11.2026','25.11.2026'),c('Ответственный','Волков Андрей Игоревич','Кузнецова Мария Сергеевна')]}),
+ E('12.11.2026','14:22','assess','sys','receive','Получен ответ от ДМиК','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
+ E('12.11.2026','14:40','assess','dm','edit','Изменение риска','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Уровень риска','Средний','Низкий','tag')]}),
+ E('12.11.2026','15:10','assess','owner','riskStatus','Завершение оценки группы','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('13.11.2026','09:05','assess','owner','remove','Удаление меры','op',{object:'MSR-1021 · Ручная сверка',comment:'Мера дублирует автоматизированный контроль.'}),
+ E('14.11.2026','13:07','approve','rp','approval','Отклонение оценки группы','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь по операционному риску.'}),
+ E('14.11.2026','13:08','assess','sys','status','Возврат оценки на доработку','all',{transition:['approve','assess'],transitionKind:'stage'}),
+ E('14.11.2026','13:09','assess','sys','riskStatus','Возврат группы на доработку','op',{transition:['Готово','Оценка'],transitionKind:'tag'}),
+ E('15.11.2026','09:16','assess','owner','edit','Изменение риска','op',{object:'Ошибки классификации заявок',changes:[c('Потенциальные потери','1 000 000 ₽','800 000 ₽'),c('Вероятность','35%','28%')]}),
+ E('15.11.2026','09:23','assess','owner','edit','Изменение меры','op',{object:'MSR-1042 · Контроль полноты данных',changes:[c('Плановая дата','25.11.2026','22.11.2026')]}),
+ E('15.11.2026','09:27','assess','owner','riskStatus','Повторное завершение оценки','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('15.11.2026','09:28','ready','sys','status','Изменение статуса оценки','all',{transition:['assess','ready'],transitionKind:'stage'}),
+ E('15.11.2026','09:30','approve','owner','status','Повторно на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
+ E('15.11.2026','11:04','approve','rp','approval','Согласование оценки группы','op',{outcome:'Согласовано',comment:'Уточнённый расчёт принят.'}),
+ E('15.11.2026','11:20','decision','sys','status','Изменение статуса оценки','all',{transition:['approve','decision'],transitionKind:'stage'}),
+ E('15.11.2026','11:42','decision','owner','file','Загрузка решения','all',{object:'Решение об оценке рисков.pdf'}),
+ E('15.11.2026','11:44','approved','sys','status','Согласование оценки','all',{transition:['decision','approved'],transitionKind:'stage'}),
+ E('20.11.2026','16:01','approved','owner','add','Добавление комментария','all',{comment:'Решение заменяется обновлённой оценкой.'}),
+ E('20.11.2026','16:03','closed','owner','status','Закрыть решение','all',{transition:['approved','closed'],transitionKind:'stage',comment:'Оценка закрыта в связи с изменением границ решения.'})
 ];
 const priorEvents=[
- E('03.10.2026','12:06','assess','owner','create','создала оценку'),
- E('03.10.2026','12:12','assess','owner','riskStatus','завершила оценку группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
- E('03.10.2026','12:13','ready','sys','status','изменил статус оценки','all',{transition:['assess','ready'],transitionKind:'stage'}),
- E('03.10.2026','12:19','approve','owner','status','отправила оценку на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
- E('04.10.2026','10:10','approved','rp','status','согласовала оценку','all',{transition:['approve','approved'],transitionKind:'stage'}),
- E('10.11.2026','09:20','closed','owner','status','создала новую версию оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка',version:2}})
+ E('03.10.2026','12:06','assess','owner','create','Создать оценку'),
+ E('03.10.2026','12:12','assess','owner','riskStatus','Завершение оценки группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'}),
+ E('03.10.2026','12:13','ready','sys','status','Изменение статуса оценки','all',{transition:['assess','ready'],transitionKind:'stage'}),
+ E('03.10.2026','12:19','approve','owner','status','Отправить на согласование','all',{transition:['ready','approve'],transitionKind:'stage'}),
+ E('04.10.2026','10:10','approved','rp','status','Согласование','all',{transition:['approve','approved'],transitionKind:'stage'}),
+ E('10.11.2026','09:20','closed','owner','status','Создать новую версию оценки','all',{transition:['approved','closed'],transitionKind:'stage',link:{label:'Новая оценка',version:2}})
 ];
 const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
 const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))||Number(a.id.slice(1))-Number(b.id.slice(1)));
@@ -415,7 +415,7 @@ function riskSection(key,title,items,round=''){let count=items.length,total=item
 function renderDetail(){
  const r=record(),size=state.size,s= sizeStage(size),riskRows=riskData(size),level=sizeSeverity(size);
  const bannerText=size==='small'?'Проверьте выявленные риски и завершите оценку. По правовым рискам ожидается ответ на запрос.':s==='decision'?'Для принятия решения по рискам выгрузите результаты оценки и инициируйте согласование решения.':s==='closed'?'Оценка завершена. Решение закрыто, история изменений доступна для просмотра.':'Оценка находится в работе. Проверьте выявленные риски и завершите оценку.';
- const bannerTitle=size==='small'?'Оценка находится в работе':s==='decision'?'Оценка рисков завершена':s==='closed'?'закрыла решение':'Необходимо завершить оценку';
+ const bannerTitle=size==='small'?'Оценка находится в работе':s==='decision'?'Оценка рисков завершена':s==='closed'?'Закрыть решение':'Необходимо завершить оценку';
  const heading='<div class="detail-heading"><button class="back-circle" data-app="registry" aria-label="Вернуться к реестру">'+ic('back','l')+'</button><div><h1>'+esc(r.title)+'</h1><div class="level-line">Уровень существенности: '+appLevel(level)+'</div></div></div>';
  const more=state.more?'<div class="info-more-text">Подразделение: '+esc(r.dept)+'<br>Тип оценки: '+esc(r.type)+'<br>Версия: 2</div>':'';
  let historyButton='<button class="history-entry" data-app="history">'+(state.phase==='2'?'История версий и изменений':'История изменений')+ic('history')+'</button>';
@@ -529,7 +529,7 @@ function marker(e){
 function renderEvent(e){
  const a=actors[e.actor], dateIso=e.day.split('.').reverse().join('-')+'T'+e.time;
  const meta='<div class="event-meta"><time datetime="'+dateIso+'" title="Этап карточки — '+esc(stages[e.stage])+'">'+e.day+' · '+e.time+'</time>'+eventState(e)+'</div>';
- const title='<div class="event-title"><b>'+esc(a.name)+'</b> <span class="action-title">'+esc(e.title)+'</span></div>';
+ const title='<div class="event-title"><b>'+esc(a.name)+'</b> <span class="action-verb">выполнил(а) действие</span> <span class="action-title">'+esc(e.title)+'</span></div>';
  return '<article class="event '+(e.type==='status'?'status-event':'')+'" data-event="'+e.id+'" data-type="'+e.type+'">'+marker(e)+'<div>'+meta+title+eventExtra(e)+'</div></article>';
 }
 function renderEvents(events){
