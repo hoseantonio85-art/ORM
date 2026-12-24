@@ -151,6 +151,7 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 /* A short collapsed summary makes long audit histories scannable. */
 .active-query{display:flex;align-items:center;gap:8px;align-self:flex-start;background:#edf2f2;border-radius:20px;padding:4px 7px 4px 10px;margin:9px 0 0;width:fit-content;max-width:100%;font-size:12px;color:#59656b}
 .active-query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.active-query button{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#6b757d}.active-query button:hover{background:#dce4e4}
+.risk-history-group{padding-bottom:1px}.risk-history-inner{background:white;border-radius:8px;margin:0 8px 8px;overflow:hidden}.risk-history-fixed{padding:10px 12px}.risk-history-status{display:block;margin-top:5px}.risk-history-level,.launch-source{margin-top:6px}.launch-source{color:var(--secondary)}
 </style>
 </head>
 <body>
@@ -255,7 +256,7 @@ const risks={all:'Карточка оценки',op:'Операционные р
 const stages={assess:'Оценка',ready:'Готово',approve:'На согласовании',decision:'Ожидает решения',approved:'Согласовано',closed:'Закрыто'};
 const stageColors={assess:'blue',ready:'green',approve:'blue',decision:'blue',approved:'green',closed:'grey'};
 const riskColors={'Низкий риск':'grey','Средний риск':'yellow','Высокий риск':'red','Очень высокий риск':'red','Низкий':'grey','Средний':'yellow','Высокий':'red','Очень высокий':'red','Оценка':'blue','Готово':'green','Исполнение':'blue','Отправлено':'blue','Согласовано':'green','Отклонено':'red','Исключено':'red','В работе':'blue'};
-const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',exclude:'Исключение группы',restore:'Восстановление группы',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',groupLevel:'Изменение уровня группы',rating:'Изменение существенности',version:'Версия'};
+const typeLabels={create:'Создание оценки',add:'Добавлено',edit:'Изменено',remove:'Удалено',exclude:'Исключение группы',restore:'Восстановление группы',send:'Отправлено',receive:'Получено',status:'Смена статуса',file:'Файл',process:'Обработка файла',failure:'Ошибка обработки',approval:'Согласование',riskStatus:'Статус риска',groupLevel:'Изменение уровня группы',rating:'Изменение существенности',version:'Версия',launch:'Запуск оценки',assessment:'Оценка рисков'};
 const badge=(label,color='grey',cl='')=>'<span class="badge b-'+color+' '+cl+'">'+esc(label)+'</span>';
 const stageTag=(s,cl='')=>badge(stages[s]||s,stageColors[s]||'grey',cl);
 const riskTag=v=>badge(v,riskColors[v]||'grey');
@@ -271,6 +272,7 @@ const cardEdited=E('10.11.2026','09:38','assess','owner','edit','Редакти�
  {...c('Планируемое количество клиентов','Более 1 млн','100–500 тыс.'),section:'Параметры реализации'},
  {...c('Файл','Описание процесса.docx','Описание процесса v2.docx'),section:'Вложения'}
 ]});
+const initialOracle=E('10.11.2026','09:21','assess','oracle','assessment','Оценка рисков','op',{object:'Ошибки классификации заявок',level:'Средний'});
 const initialRating=E('10.11.2026','09:21','assess','sys','rating','Оценка уровня существенности','rating',{initial:'Средний'});
 const cyberAdded=E('10.11.2026','10:06','assess','cyber','add','Добавление риска','cyber',{object:'Утечка или компрометация персональных данных клиентов'});
 const cyberRemoved=E('10.11.2026','10:09','assess','cyber','remove','Удаление риска','cyber',{object:'Несанкционированный доступ подрядчика к данным клиентов после завершения договора'});
@@ -282,7 +284,7 @@ const cyberEdited=E('10.11.2026','10:02','assess','cyber','edit','Изменен
 ]});
 const outsourceExcluded=E('10.11.2026','10:15','assess','owner','exclude','Исключение группы из оценки','outsource');
 const conductExcluded=E('10.11.2026','10:21','assess','owner','exclude','Исключение группы из оценки','conduct',{comment:'Риск поведения неприменим к данному решению.'});
-const legalSent=E('10.11.2026','10:33','assess','owner','send','Запрос оценки в ПД','law',{request:'PD-3624'});
+const legalSent=E('10.11.2026','10:33','assess','owner','send','Запрос оценки','law',{request:'PD-3624'});
 const opEdit1=E('10.11.2026','11:10','assess','owner','edit','Изменение риска','op',{object:'Ошибки классификации заявок',changes:[
  c('Описание риска','Ошибки автоматизированной обработки.','Ошибочная классификация заявки при неполных или противоречивых данных.'),
  c('Потенциальные потери','500 000 ₽','1 000 000 ₽'),
@@ -319,7 +321,7 @@ const opEdit3=E('12.11.2026','09:42','assess','owner','edit','Изменение
 const opGroupLevel=E('12.11.2026','09:43','assess','oracle','groupLevel','Пересчёт уровня группы рисков','op',{
  origin:opEdit3,transition:['Средний','Высокий'],transitionKind:'tag'
 });
-const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получен ответ из АС ПО','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
+const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получение оценки','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
 const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','Завершение оценки группы','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
 const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','Завершение оценки группы','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
 const opReady=E('13.11.2026','11:40','assess','owner','riskStatus','Завершение оценки группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
@@ -330,20 +332,21 @@ const awaitingDecision=E('14.11.2026','11:20','decision','sys','status','Изм�
 
 // Longer scenario shows the same risk group restored and edited on later dates.
 const fullOnly=[
- E('10.11.2026','10:23','assess','owner','file','Загрузка документа','law',{object:'Согласие на обработку данных.pdf'}),
+ E('10.11.2026','09:55','assess','cyber','launch','Запуск оценки','cyber',{object:'Заключение по кибербезопасности.pdf'}),
+ E('10.11.2026','09:58','assess','oracle','assessment','Оценка рисков','cyber',{object:'Несанкционированный доступ к данным',level:'Низкий'}),
+ E('10.11.2026','10:23','assess','owner','launch','Запуск оценки','law',{object:'Согласие на обработку данных.pdf'}),
  E('10.11.2026','10:24','assess','oracle','failure','Обработка документа','law',{object:'Согласие на обработку данных.pdf',comment:'Ошибка обработки. Не удалось распознать текст документа.'}),
- E('10.11.2026','10:28','assess','owner','file','Повторная загрузка документа','law',{object:'Согласие на обработку данных v2.pdf'}),
- E('10.11.2026','10:29','assess','oracle','process','Обработка документа','law',{object:'Согласие на обработку данных v2.pdf'}),
+ E('10.11.2026','10:28','assess','owner','launch','Запуск оценки','law',{object:'Согласие на обработку данных v2.pdf'}),
+ E('10.11.2026','10:29','assess','oracle','assessment','Оценка рисков','law',{object:'Нарушение требований к обработке персональных данных',level:'Средний'}),
  E('11.11.2026','09:35','assess','owner','restore','Возврат группы в оценку','conduct'),
- E('11.11.2026','09:44','assess','owner','add','Добавление риска по чек-листу','conduct',{object:'Неполное информирование клиента об условиях услуги'}),
+ E('11.11.2026','09:44','assess','owner','launch','Запуск оценки','conduct',{object:'Чек-лист'}),
+ E('11.11.2026','09:46','assess','oracle','assessment','Оценка рисков','conduct',{object:'Неполное информирование клиента об условиях услуги',level:'Средний'}),
  E('11.11.2026','10:05','assess','owner','riskStatus','Завершение оценки группы','conduct',{transition:['Оценка','Готово'],transitionKind:'tag'}),
  E('11.11.2026','09:00','assess','owner','restore','Возврат группы в оценку','rep',{comment:'После уточнения границ решения требуется оценка репутационных рисков.'}),
- E('11.11.2026','09:15','assess','owner','edit','Изменение риска','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Описание риска','Отдельные жалобы клиентов.','Публичные обращения клиентов при систематических ошибках обработки заявок.'),c('Уровень риска','Низкий','Средний','tag')]}),
- E('11.11.2026','09:30','assess','owner','send','Запрос оценки в ДМиК','rep',{request:'DMK-2451'}),
+ E('11.11.2026','09:30','assess','owner','send','Запрос оценки','rep',{request:'DMK-2451'}),
  E('11.11.2026','15:02','assess','owner','edit','Изменение риска','cyber',{object:cyberAdded.object,changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
  E('11.11.2026','15:10','assess','owner','add','Добавление меры','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
- E('12.11.2026','14:22','assess','sys','receive','Получен ответ от ДМиК','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
- E('12.11.2026','14:40','assess','dm','edit','Изменение риска','rep',{object:'Снижение удовлетворённости клиентов',changes:[c('Уровень риска','Средний','Низкий','tag')]}),
+ E('12.11.2026','14:22','assess','sys','receive','Получение оценки','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
  E('12.11.2026','15:10','assess','owner','riskStatus','Завершение оценки группы','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
  E('13.11.2026','09:05','assess','owner','remove','Удаление меры','op',{object:'MSR-1021 · Ручная сверка',comment:'Мера дублирует автоматизированный контроль.'}),
  E('14.11.2026','13:07','approve','rp','approval','Отклонение оценки группы','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь по операционному риску.'}),
@@ -370,7 +373,7 @@ const priorEvents=[
 ];
 const chronKey=e=>e.day.split('.').reverse().join('')+e.time;
 const chronological=items=>[...items].sort((a,b)=>chronKey(a).localeCompare(chronKey(b))||Number(a.id.slice(1))-Number(b.id.slice(1)));
-const shortEvents=[createAssessment,initialRating,repExcluded,cardEdited,cyberEdited,outsourceExcluded,conductExcluded,legalSent,opEdit1,measureAdded];
+const shortEvents=[createAssessment,initialOracle,initialRating,repExcluded,cardEdited,cyberEdited,outsourceExcluded,conductExcluded,legalSent,opEdit1,measureAdded];
 const coreEvents=[...shortEvents,cyberAdded,cyberRemoved,cyberMeasure,opEdit2,opRiskAdded,opRiskRemoved,legalRiskEdit,cyberEscalated,cyberGroupLevel,cyberRating,opEdit3,opGroupLevel,legalReceived,cyberReady,lawReady,opReady,cardReady,approvalSent];
 const sizes={
  small:{events:chronological(shortEvents),caption:'Создание и первые изменения'},
@@ -466,7 +469,7 @@ function getStageBlocks(events){
 }
 function matches(e){
  const actor=actors[e.actor];
- if(state.quick==='data'&&!['create','add','edit','remove','exclude','restore','rating','groupLevel','file'].includes(e.type))return false;
+ if(state.quick==='data'&&!['create','add','edit','remove','exclude','restore','rating','groupLevel','file','launch','assessment'].includes(e.type))return false;
  if(state.quick==='status'&&!['create','status','riskStatus'].includes(e.type))return false;
  if(state.quick==='system'&&actor.source!=='system')return false;
  if(state.quick==='requests'&&!['send','receive'].includes(e.type))return false;
@@ -488,6 +491,8 @@ const evCount=n=>plural(n,'событие','события','событий');
 const chevron=open=>ic('chevron','chev '+(open?'up':''));
 const hasDetails=e=>!!e.changes?.length;
 const detailKey=e=>'changes-'+e.id;
+const riskObject=e=>!!e.object&&(['Добавление риска','Изменение риска','Удаление риска'].includes(e.title)||e.type==='assessment');
+const groupKey=e=>'risk-group-'+e.id;
 function levelTag(v){
  const symbol=['Низкий','Средний','Высокий','Очень высокий'].includes(v)?' severity severity-'+riskColors[v]:'';
  return badge(v,riskColors[v]||'grey',symbol);
@@ -528,11 +533,17 @@ function eventExtra(e){
  const label=e.object||(edits?'Внесённые изменения':group);
  let result='';
  if(e.request){
-  const pair=currentEvents().filter(other=>other.request===e.request);
-  const ref='Запрос '+esc(e.request);
-  const link=pair.length>1?'<button class="history-link" data-request="'+esc(e.request)+'" title="'+(state.query===e.request?'Все запросы':'Показать отправку и ответ')+'">'+ref+'</button>':'<span>'+ref+'</span>';
-  const change=e.transition?'<span class="meta-transition" title="Статус запроса"><span class="sr-only">Статус запроса </span>'+transitionTags(e)+'</span>':'';
-  result='<div class="event-context request-context"><strong>'+esc(group)+'</strong><div class="request-row">'+link+change+'</div></div>';
+  result='<div class="event-context fixed"><strong>'+esc(group)+'</strong></div>';
+ }else if(e.type==='launch'){
+  result='<div class="event-context fixed"><strong>'+esc(group)+'</strong><div class="launch-source">'+esc(e.object||'Данные оценки')+'</div></div>';
+ }else if(riskObject(e)){
+  const gkey=groupKey(e), expanded=state.open.has(gkey);
+  const status=e.type==='remove'?'Удалён':e.type==='edit'?'Изменён':'Добавлен';
+  const color=e.type==='remove'?'red':e.type==='edit'?'yellow':'green';
+  const heading='<span class="context-name"><strong>'+esc(e.object)+'</strong><span class="risk-history-status">'+badge(status,color)+'</span></span>';
+  const level=e.level?'<div class="risk-history-level">'+levelTag(e.level)+'</div>':'';
+  const inner=edits?'<button type="button" class="context-toggle" data-toggle="'+key+'" aria-expanded="'+open+'">'+heading+chevron(open)+'</button>'+(open?'<div class="change-rows">'+changeRows(e)+'</div>':''):'<div class="risk-history-fixed">'+heading+level+'</div>';
+  result='<div class="event-context risk-history-group"><button type="button" class="context-toggle" data-toggle="'+gkey+'" aria-expanded="'+expanded+'"><strong>'+esc(group)+'</strong>'+chevron(expanded)+'</button>'+(expanded?'<div class="risk-history-inner">'+inner+'</div>':'')+'</div>';
  }else if(label){
   // Group is a separate, static line. Only the specific object controls the comparison.
   const scope=group&&e.object?'<div class="event-group" id="group-'+e.id+'">'+ic('layers','s')+'<span>'+esc(group)+'</span></div>':'';
@@ -572,9 +583,9 @@ function versionCard(n){
 const quickOptions=[['all','Все события'],['data','Изменения'],['status','Статусы'],['requests','Запросы'],['system','Системные']];
 function activeFilters(){return Number(state.source!=='all')+Number(state.risk!=='all')+Number(state.type!=='all')+Number(!!state.query.trim())}
 function opt(value,label,selected){return '<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>'}
-function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Название риска, мера, номер запроса или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
+function filterPop(){if(!state.filters)return '';return '<div class="filter-pop"><h3>Фильтры истории</h3><label>Поиск по событиям<input id="filterQuery" type="search" placeholder="Название риска, мера или ФИО" value="'+esc(state.query)+'"></label><label>Источник<select id="filterSource">'+opt('all','Все источники',state.source)+opt('user','Пользователи',state.source)+opt('system','Автоматически',state.source)+'</select></label><label>Область изменения<select id="filterRisk">'+opt('all','Все области',state.risk)+opt('card','Карточка целиком',state.risk)+Object.entries(risks).filter(([x])=>x!=='all').map(([x,y])=>opt(x,y,state.risk)).join('')+'</select></label><label>Тип события<select id="filterType">'+opt('all','Все типы',state.type)+Object.entries(typeLabels).map(([x,y])=>opt(x,y,state.type)).join('')+'</select></label><div class="filter-footer"><button class="plain" data-action="clearFilters">Сбросить</button><button class="primary" data-action="applyFilters">Применить</button></div></div>'}
 function detailKeys(){
- return state.tab==='versions'?['version-1','version-2']:filteredEvents().filter(hasDetails).map(detailKey);
+ return state.tab==='versions'?['version-1','version-2']:filteredEvents().flatMap(e=>[...(riskObject(e)?[groupKey(e)]:[]),...(hasDetails(e)?[detailKey(e)]:[])]);
 }
 function allExpanded(keys=detailKeys()){return keys.length>0&&keys.every(k=>state.open.has(k))}
 function renderHeader(){
@@ -610,7 +621,7 @@ function render(top=false){
  $('#drawer').classList.toggle('closed',state.closed);$('#drawer').setAttribute('aria-hidden',String(state.closed));$('#drawer').inert=state.closed;$('#scrim').classList.toggle('visible',!state.closed);$('#appShell').inert=!state.closed;
 }
 function resetFilters(){Object.assign(state,{quick:'all',demoScope:false,source:'all',risk:'all',type:'all',query:'',filters:false})}
-function defaultOpen(){state.open.clear()}
+function defaultOpen(){state.open.clear();for(const e of currentEvents())if(riskObject(e))state.open.add(groupKey(e))}
 function openVersion(n){
  state.version=Number(n);state.tab='changes';resetFilters();defaultOpen();render(true);
 }
@@ -677,7 +688,7 @@ function openHistoryLink(){
  if(match[2]==='requests')state.quick='requests';
  if(match[2]==='changes')state.quick='data';
  if(match[2]==='full')state.size='large';
- if(match[2]==='cyber'){state.risk='cyber';state.quick='data';state.demoScope=true;state.open.add(detailKey(state.size==='small'?cyberEdited:cyberEscalated))}
+ if(match[2]==='cyber'){state.risk='cyber';state.quick='data';state.demoScope=true;state.open.add(groupKey(state.size==='small'?cyberEdited:cyberEscalated));state.open.add(detailKey(state.size==='small'?cyberEdited:cyberEscalated))}
  if(match[2]==='levels'){
   state.quick='data';state.query='Уровень риска';state.demoScope=true;
   for(const key of detailKeys())state.open.add(key);
