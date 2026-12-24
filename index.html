@@ -152,6 +152,7 @@ body{background:var(--app-bg);color:var(--app-text);overflow:hidden}
 .active-query{display:flex;align-items:center;gap:8px;align-self:flex-start;background:#edf2f2;border-radius:20px;padding:4px 7px 4px 10px;margin:9px 0 0;width:fit-content;max-width:100%;font-size:12px;color:#59656b}
 .active-query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.active-query button{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#6b757d}.active-query button:hover{background:#dce4e4}
 .risk-history-group{padding-bottom:0}.risk-history-inner{background:inherit;border-top:3px solid white;overflow:hidden}.risk-history-fixed,.risk-history-toggle{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:left}.risk-history-toggle:hover{background:#edf0f2}.risk-history-inner .context-name{display:block;flex:1;min-width:0}.risk-history-inner .context-name strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.risk-history-status{margin-left:auto;flex-shrink:0}.risk-history-circle{width:20px;height:20px;border-radius:50%;background:#e9edf0;display:grid;place-items:center;flex-shrink:0;color:#727e88}.risk-history-circle .chev{width:12px;height:12px}.risk-history-inner .change-rows{border-top:0}.risk-history-level{padding:0 12px 10px}.launch-source{margin-top:6px;color:var(--secondary)}
+.assessment-result{display:flex;align-items:center;justify-content:space-between;gap:12px}.assessment-result .badge{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -321,7 +322,7 @@ const opEdit3=E('12.11.2026','09:42','assess','owner','edit','Изменение
 const opGroupLevel=E('12.11.2026','09:43','assess','oracle','groupLevel','Пересчёт уровня группы рисков','op',{
  origin:opEdit3,transition:['Средний','Высокий'],transitionKind:'tag'
 });
-const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получение оценки','law',{request:'PD-3624',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
+const legalReceived=E('13.11.2026','10:24','assess','sys','receive','Получение оценки','law',{request:'PD-3624',level:'Средний',transition:['Исполнение','Готово'],transitionKind:'request',comment:'ПД рекомендует уточнить в согласии клиента перечень передаваемых данных.'});
 const cyberReady=E('13.11.2026','11:10','assess','cyber','riskStatus','Завершение оценки группы','cyber',{transition:['Оценка','Готово'],transitionKind:'tag'});
 const lawReady=E('13.11.2026','11:35','assess','owner','riskStatus','Завершение оценки группы','law',{transition:['Оценка','Готово'],transitionKind:'tag'});
 const opReady=E('13.11.2026','11:40','assess','owner','riskStatus','Завершение оценки группы','op',{transition:['Оценка','Готово'],transitionKind:'tag'});
@@ -346,7 +347,7 @@ const fullOnly=[
  E('11.11.2026','09:30','assess','owner','send','Запрос оценки','rep',{request:'DMK-2451'}),
  E('11.11.2026','15:02','assess','owner','edit','Изменение риска','cyber',{object:cyberAdded.object,changes:[c('Вероятность','10%','20%'),c('Стратегия реагирования','Принятие','Снижение')]}),
  E('11.11.2026','15:10','assess','owner','add','Добавление меры','cyber',{object:'MSR-1047 · Маскирование персональных данных'}),
- E('12.11.2026','14:22','assess','sys','receive','Получение оценки','rep',{request:'DMK-2451',transition:['Исполнение','Готово'],transitionKind:'request'}),
+ E('12.11.2026','14:22','assess','sys','receive','Получение оценки','rep',{request:'DMK-2451',level:'Низкий',transition:['Исполнение','Готово'],transitionKind:'request'}),
  E('12.11.2026','15:10','assess','owner','riskStatus','Завершение оценки группы','rep',{transition:['Оценка','Готово'],transitionKind:'tag'}),
  E('13.11.2026','09:05','assess','owner','remove','Удаление меры','op',{object:'MSR-1021 · Ручная сверка',comment:'Мера дублирует автоматизированный контроль.'}),
  E('14.11.2026','13:07','approve','rp','approval','Отклонение оценки группы','op',{outcome:'Отклонено',comment:'Необходимо уточнить расчёт потерь по операционному риску.'}),
@@ -532,10 +533,9 @@ function eventExtra(e){
  const edits=hasDetails(e), key=detailKey(e), open=edits&&state.open.has(key);
  const label=e.object||(edits?'Внесённые изменения':group);
  let result='';
- if(e.request){
-  result='<div class="event-context fixed"><strong>'+esc(group)+'</strong></div>';
- }else if(e.type==='assessment'){
-  result='<div class="event-context fixed"><strong>'+esc(group)+'</strong></div>';
+ if(e.request||e.type==='assessment'){
+  const showLevel=['receive','assessment'].includes(e.type)&&e.level;
+  result='<div class="event-context fixed assessment-result"><strong>'+esc(group)+'</strong>'+(showLevel?levelTag(e.level):'')+'</div>';
  }else if(e.type==='launch'){
   result='<div class="event-context fixed"><strong>'+esc(group)+'</strong><div class="launch-source">'+esc(e.object||'Данные оценки')+'</div></div>';
  }else if(riskObject(e)){
